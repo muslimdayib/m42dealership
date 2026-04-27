@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { AppLayout } from "@/components/AppLayout";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { useBranch } from "@/contexts/BranchContext";
+import { ArrowLeft, Car as CarIcon, AlertTriangle } from "lucide-react";
+import { formatCurrency, formatDate } from "@/lib/format";
+import { CarExpensesPanel } from "@/components/CarExpensesPanel";
+import { CarRepairsPanel } from "@/components/CarRepairsPanel";
+
+export default function CarDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { currentBranch } = useBranch();
+  const [car, setCar] = useState<any>(null);
+  const [images, setImages] = useState<any[]>([]);
+  const [expenseTotal, setExpenseTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { if (id) load(); }, [id]);
+
+  async function load() {
+    setLoading(true);
+    const [{ data: c }, { data: imgs }, { data: exps }] = await Promise.all([
+      supabase.from("cars").select("*, branches(name, currency)").eq("id", id!).single(),
+      supabase.from("car_images").select("*").eq("car_id", id!).order("is_primary", { ascending: false }),
+      supabase.from("car_expenses").select("amount").eq("car_id", id!),
+    ]);
+    setCar(c);
+    setImages(imgs ?? []);
+    setExpenseTotal((exps ?? []).reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0));
+    setLoading(false);
+  }
+
+  if (loading) return <AppLayout><p className="text-muted-foreground">Loading…</p></AppLayout>;
+  if (!car) return <AppLayout><p>Car not found</p></AppLayout>;
+
+  const currency = car.branches?.currency ?? currentBranch?.currency ?? "USD";
+  const totalInvestment = Number(car.purchase_price ?? 0) + expenseTotal;
+  const projectedProfit = Number(car.selling_price ?? 0) - totalInvestment;
+  const profitWarning = car.selling_price && projectedProfit < totalInvestment * 0.05;
+
+  return (
+    <AppLayout>
+      <div className="max-w-6xl space-y-6">
+        <Link to="/inventory" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
+          <ArrowLeft className="w-4 h-4 mr-1" /> Back to inventory
+        </Link>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="overflow-hidden bg-secondary aspect-[4/3]">
+            {images[0] ? (
+              <img src={images[0].image_url} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <CarIcon className="w-16 h-16 text-muted-foreground/40" />
+              </div>
+            )}
+          </Card>
+
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Badge variant="secondary" className="mb-2 capitalize">{car.status}</Badge>
+                <h1 className="font-display text-3xl font-bold">{car.year} {car.make} {car.model}</h1>
+                <p className="text-muted-foreground">{car.color} · {car.transmission ?? "—"} · {car.engine_type ?? "—"}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Card className="p-4">
+                <p className="text-xs text-muted-foreground">Purchase Price</p>
+                <p className="font-display text-xl font-bold">{formatCurrency(car.purchase_price, currency)}</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-muted-foreground">Listed Price</p>
+                <p className="font-display text-xl font-bold text-primary">{formatCurrency(car.selling_price, currency)}</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-muted-foreground">Total Expenses</p>
+                <p className="font-display text-xl font-bold text-warning">{formatCurrency(expenseTotal, currency)}</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-muted-foreground">Total Investment</p>
+                <p className="font-display text-xl font-bold">{formatCurrency(totalInvestment, currency)}</p>
+              </Card>
+            </div>
+
+            {car.selling_price && (
+              <Card className={`p-4 ${projectedProfit >= 0 ? "border-success/40 bg-success/10" : "border-destructive/40 bg-destructive/10"}`}>
+                <p className="text-xs text-muted-foreground">Projected profit</p>
+                <p className={`font-display text-2xl font-bold ${projectedProfit >= 0 ? "text-success" : "text-destructive"}`}>
+                  {formatCurrency(projectedProfit, currency)}
+                </p>
+                {profitWarning && (
+                  <div className="flex items-center gap-2 mt-2 text-sm text-warning">
+                    <AlertTriangle className="w-4 h-4" /> Margin is very thin compared to investment
+                  </div>
+                )}
+              </Card>
+            )}
+
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm pt-2">
+              <div><span className="text-muted-foreground">VIN:</span> {car.vin ?? "—"}</div>
+              <div><span className="text-muted-foreground">Mileage:</span> {car.mileage?.toLocaleString() ?? "—"} mi</div>
+              <div><span className="text-muted-foreground">Title:</span> <span className="capitalize">{car.title_type}</span></div>
+              <div><span className="text-muted-foreground">Condition:</span> <span className="capitalize">{car.condition}</span></div>
+              <div><span className="text-muted-foreground">Auction:</span> {car.auction_source ?? "—"}</div>
+              <div><span className="text-muted-foreground">Arrived:</span> {formatDate(car.arrival_date)}</div>
+            </div>
+          </div>
+        </div>
+
+        <Tabs defaultValue="expenses">
+          <TabsList>
+            <TabsTrigger value="expenses">Expenses</TabsTrigger>
+            <TabsTrigger value="repairs">Repairs</TabsTrigger>
+          </TabsList>
+          <TabsContent value="expenses" className="mt-4">
+            <CarExpensesPanel carId={car.id} currency={currency} onChange={load} />
+          </TabsContent>
+          <TabsContent value="repairs" className="mt-4">
+            <CarRepairsPanel carId={car.id} currency={currency} />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AppLayout>
+  );
+}
