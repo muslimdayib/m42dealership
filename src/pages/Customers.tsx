@@ -80,6 +80,7 @@ export default function Customers() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ full_name: "", email: "", phone: "", address: "", national_id: "", notes: "" });
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [toEdit, setToEdit] = useState<any | null>(null);
 
   useEffect(() => { load(); }, []);
 
