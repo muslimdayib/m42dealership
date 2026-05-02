@@ -232,6 +232,9 @@ export default function Customers() {
                           <Button size="icon" variant="ghost" onClick={() => navigate(`/admin/customers/${c.id}`)} title="View">
                             <Eye className="w-4 h-4" />
                           </Button>
+                          <Button size="icon" variant="ghost" onClick={() => setToEdit(c)} title="Edit">
+                            <Pencil className="w-4 h-4" />
+                          </Button>
                           <Button size="icon" variant="ghost" onClick={() => setToDelete(c)} title="Delete" className="text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />
                           </Button>
