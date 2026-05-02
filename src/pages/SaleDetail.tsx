@@ -73,9 +73,14 @@ export default function SaleDetail() {
           <Button variant="ghost" size="sm" onClick={() => navigate("/admin/sales")}>
             <ArrowLeft className="w-4 h-4" /> Back
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
-            <Trash2 className="w-4 h-4" /> Cancel Sale
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setReceiptOpen(true)}>
+              <FileText className="w-4 h-4" /> View Receipt
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
+              <Trash2 className="w-4 h-4" /> Cancel Sale
+            </Button>
+          </div>
         </div>
 
         <Card className="p-6">
