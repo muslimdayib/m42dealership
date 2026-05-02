@@ -52,6 +52,8 @@ export default function Sales() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [showCancelled, setShowCancelled] = useState(false);
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
   const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
   const [installmentSale, setInstallmentSale] = useState<any | null>(null);
