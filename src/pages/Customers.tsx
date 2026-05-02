@@ -17,9 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
-import { Plus, Search, Users, UserPlus, Repeat, Crown, Eye, Trash2, ArrowUpDown } from "lucide-react";
+import { Plus, Search, Users, UserPlus, Repeat, Crown, Eye, Trash2, ArrowUpDown, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { CustomerEditDialog } from "@/components/CustomerEditDialog";
 
 const schema = z.object({
   full_name: z.string().trim().min(1, "Name required").max(100),
