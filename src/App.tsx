@@ -14,7 +14,7 @@ import Customers from "./pages/Customers";
 import CustomerDetail from "./pages/CustomerDetail";
 import Sales from "./pages/Sales";
 import SaleDetail from "./pages/SaleDetail";
-import Expenses from "./pages/Expenses";
+// Car Expenses page removed — costs now flow through Repairs/Auction/Tasks
 import Repairs from "./pages/Repairs";
 import RepairDetail from "./pages/RepairDetail";
 import BusinessExpenses from "./pages/BusinessExpenses";
