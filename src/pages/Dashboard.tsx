@@ -141,7 +141,7 @@ export default function Dashboard() {
           )}
         </Card>
 
-        {(stats?.netProfit ?? 0) < 0 && (
+        {canViewFinancials && (stats?.netProfit ?? 0) < 0 && (
           <Card className="p-4 border-destructive/40 bg-destructive/10 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
             <div>
