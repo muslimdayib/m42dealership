@@ -157,7 +157,7 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
           <div className="py-8 text-center text-muted-foreground">No receipt found for this sale.</div>
         ) : (
           <div ref={printRef}>
-            <ReceiptBody receipt={receipt} settings={settings} currency={currency} />
+            <ReceiptBody receipt={receipt} settings={settings} currency={currency} expenses={expenses} />
           </div>
         )}
       </DialogContent>
@@ -165,7 +165,7 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
   );
 }
 
-function ReceiptBody({ receipt, settings, currency }: { receipt: any; settings: Settings; currency: string }) {
+function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; settings: Settings; currency: string; expenses: ExpenseLine[] }) {
   const snap = receipt.snapshot ?? {};
   const car = snap.car ?? {};
   const cust = snap.customer ?? {};
