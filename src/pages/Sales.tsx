@@ -54,6 +54,7 @@ export default function Sales() {
   const [toDelete, setToDelete] = useState<any | null>(null);
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
   const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
+  const [installmentSale, setInstallmentSale] = useState<any | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
 
   // filters
