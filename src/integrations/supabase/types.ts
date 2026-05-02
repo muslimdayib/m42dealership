@@ -488,6 +488,7 @@ export type Database = {
         Row: {
           branch_id: string
           car_id: string
+          code: string | null
           created_at: string
           created_by: string | null
           customer_id: string | null
@@ -502,6 +503,7 @@ export type Database = {
         Insert: {
           branch_id: string
           car_id: string
+          code?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
@@ -516,6 +518,7 @@ export type Database = {
         Update: {
           branch_id?: string
           car_id?: string
+          code?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
