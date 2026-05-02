@@ -110,7 +110,7 @@ export default function Dashboard() {
         <Card className="p-6 bg-card shadow-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display text-xl font-semibold">Recent Sales</h3>
-            <Link to="/sales" className="text-sm text-primary hover:underline">View all →</Link>
+            <Link to="/admin/sales" className="text-sm text-primary hover:underline">View all →</Link>
           </div>
           {loading ? (
             <p className="text-muted-foreground text-sm">Loading…</p>
@@ -118,7 +118,7 @@ export default function Dashboard() {
             <div className="text-center py-12">
               <DollarSign className="w-10 h-10 mx-auto text-muted-foreground mb-2" />
               <p className="text-muted-foreground">No sales yet for this branch.</p>
-              <Link to="/sales" className="text-primary text-sm hover:underline mt-2 inline-block">Record first sale</Link>
+              <Link to="/admin/sales" className="text-primary text-sm hover:underline mt-2 inline-block">Record first sale</Link>
             </div>
           ) : (
             <div className="divide-y divide-border">
