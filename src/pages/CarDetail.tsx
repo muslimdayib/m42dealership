@@ -36,14 +36,19 @@ export default function CarDetail() {
 
   async function load() {
     setLoading(true);
-    const [{ data: c }, { data: imgs }, { data: exps }] = await Promise.all([
+    const [{ data: c }, { data: imgs }, { data: exps }, { data: reps }, { data: aucs }] = await Promise.all([
       supabase.from("cars").select("*, branches(name, currency)").eq("id", id!).single(),
       supabase.from("car_images").select("*").eq("car_id", id!).order("is_primary", { ascending: false }),
       supabase.from("car_expenses").select("amount").eq("car_id", id!),
+      supabase.from("repairs").select("total_cost, parts_cost, labor_cost").eq("car_id", id!),
+      (supabase as any).from("auction_purchases").select("winning_bid, buyer_premium, gate_fee, other_fees, transport_cost, shipping_cost, insurance_cost, port_fees, customs_fees, delivery_cost").eq("car_id", id!),
     ]);
     setCar(c);
     setImages(imgs ?? []);
-    setExpenseTotal((exps ?? []).reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0));
+    const expSum = (exps ?? []).reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0);
+    const repSum = (reps ?? []).reduce((s: number, r: any) => s + Number(r.total_cost ?? (Number(r.parts_cost ?? 0) + Number(r.labor_cost ?? 0))), 0);
+    const aucSum = (aucs ?? []).reduce((s: number, a: any) => s + Number(a.winning_bid ?? 0) + Number(a.buyer_premium ?? 0) + Number(a.gate_fee ?? 0) + Number(a.other_fees ?? 0) + Number(a.transport_cost ?? 0) + Number(a.shipping_cost ?? 0) + Number(a.insurance_cost ?? 0) + Number(a.port_fees ?? 0) + Number(a.customs_fees ?? 0) + Number(a.delivery_cost ?? 0), 0);
+    setExpenseTotal(expSum + repSum + aucSum);
     setLoading(false);
   }
 
