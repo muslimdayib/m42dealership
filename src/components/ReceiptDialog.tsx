@@ -24,10 +24,19 @@ interface Props {
   currency?: string;
 }
 
+type ExpenseLine = {
+  id: string;
+  description: string | null;
+  amount: number;
+  expense_date: string;
+  category_name?: string | null;
+};
+
 export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency = "USD" }: Props) {
   const [loading, setLoading] = useState(true);
   const [receipt, setReceipt] = useState<any | null>(null);
   const [settings, setSettings] = useState<Settings>({});
+  const [expenses, setExpenses] = useState<ExpenseLine[]>([]);
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
