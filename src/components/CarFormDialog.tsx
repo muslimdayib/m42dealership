@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,19 @@ interface Props {
   /** When provided, the dialog runs in edit mode and updates this car. */
   car?: any;
 }
+
+const CAR_MAKES = [
+  "Toyota", "Honda", "Nissan", "Mazda", "Mitsubishi", "Subaru", "Suzuki", "Lexus", "Infiniti",
+  "Hyundai", "Kia", "Genesis",
+  "BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Porsche", "Mini", "Opel",
+  "Ford", "Chevrolet", "GMC", "Dodge", "Jeep", "RAM", "Cadillac", "Chrysler", "Tesla", "Lincoln",
+  "Volvo", "Jaguar", "Land Rover", "Range Rover", "Bentley", "Rolls-Royce", "Ferrari", "Lamborghini", "Maserati",
+  "Peugeot", "Renault", "Citroën", "Fiat", "Alfa Romeo", "Skoda", "Seat",
+  "Other",
+];
+
+const ENGINE_TYPES = ["Petrol", "Diesel", "Hybrid", "Electric", "Plug-in Hybrid"];
+const TRANSMISSIONS = ["Automatic", "Manual", "CVT", "Semi-Automatic"];
 
 const blankForm = () => ({
   make: "",
@@ -49,6 +62,13 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
   const isEdit = !!car;
 
   const [form, setForm] = useState(blankForm());
+
+  const years = useMemo(() => {
+    const current = new Date().getFullYear() + 1;
+    const out: number[] = [];
+    for (let y = current; y >= 1990; y--) out.push(y);
+    return out;
+  }, []);
 
   // Hydrate form when editing
   useEffect(() => {
@@ -132,7 +152,6 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
 
     // Upload any new images
     if (files.length > 0 && carId) {
-      // For new cars, the first uploaded image is primary. For edits, only mark primary if no images exist yet.
       let hasPrimary = false;
       if (isEdit) {
         const { data: existing } = await supabase.from("car_images").select("is_primary").eq("car_id", carId);
@@ -173,123 +192,161 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
           <DialogTitle className="font-display text-2xl">{isEdit ? "Edit Vehicle" : "Add New Vehicle"}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label>Make *</Label>
-              <Input value={form.make} onChange={(e) => setField("make", e.target.value)} required />
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* BASIC INFO */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Basic Info</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Make *</Label>
+                <Select value={form.make} onValueChange={(v) => setField("make", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select brand" /></SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {CAR_MAKES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Model *</Label>
+                <Input value={form.model} onChange={(e) => setField("model", e.target.value)} placeholder="e.g. Camry" required />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Year *</Label>
+                <Select value={String(form.year)} onValueChange={(v) => setField("year", Number(v))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Model *</Label>
-              <Input value={form.model} onChange={(e) => setField("model", e.target.value)} required />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Color</Label>
+                <Input value={form.color} onChange={(e) => setField("color", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Mileage</Label>
+                <Input type="number" value={form.mileage} onChange={(e) => setField("mileage", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>VIN</Label>
+                <Input value={form.vin} onChange={(e) => setField("vin", e.target.value)} />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Year *</Label>
-              <Input type="number" value={form.year} onChange={(e) => setField("year", Number(e.target.value))} required />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label>VIN</Label>
-              <Input value={form.vin} onChange={(e) => setField("vin", e.target.value)} />
+          {/* TECHNICAL */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Technical Info</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Transmission</Label>
+                <Select value={form.transmission} onValueChange={(v) => setField("transmission", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    {TRANSMISSIONS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Engine Type</Label>
+                <Select value={form.engine_type} onValueChange={(v) => setField("engine_type", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    {ENGINE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Color</Label>
-              <Input value={form.color} onChange={(e) => setField("color", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Mileage</Label>
-              <Input type="number" value={form.mileage} onChange={(e) => setField("mileage", e.target.value)} />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Engine</Label>
-              <Input value={form.engine_type} onChange={(e) => setField("engine_type", e.target.value)} placeholder="e.g. 2.0L Turbo" />
+          {/* PRICING */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Pricing</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Purchase Price</Label>
+                <Input type="number" step="0.01" value={form.purchase_price} onChange={(e) => setField("purchase_price", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Selling Price</Label>
+                <Input type="number" step="0.01" value={form.selling_price} onChange={(e) => setField("selling_price", e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Minimum Price</Label>
+                <Input type="number" step="0.01" value={form.minimum_price} onChange={(e) => setField("minimum_price", e.target.value)} />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Transmission</Label>
-              <Input value={form.transmission} onChange={(e) => setField("transmission", e.target.value)} placeholder="Automatic / Manual" />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label>Purchase Price</Label>
-              <Input type="number" step="0.01" value={form.purchase_price} onChange={(e) => setField("purchase_price", e.target.value)} />
+          {/* STATUS / CONDITION */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Status, Condition & Title</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Status</Label>
+                <Select value={form.status} onValueChange={(v: any) => setField("status", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="reserved">Reserved</SelectItem>
+                    <SelectItem value="sold">Sold</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Condition</Label>
+                <Select value={form.condition} onValueChange={(v: any) => setField("condition", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="used">Used</SelectItem>
+                    <SelectItem value="damaged">Damaged</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Title Type</Label>
+                <Select value={form.title_type} onValueChange={(v: any) => setField("title_type", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="clean">Clean</SelectItem>
+                    <SelectItem value="salvage">Salvage</SelectItem>
+                    <SelectItem value="rebuilt">Rebuilt</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Selling Price</Label>
-              <Input type="number" step="0.01" value={form.selling_price} onChange={(e) => setField("selling_price", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Minimum Price</Label>
-              <Input type="number" step="0.01" value={form.minimum_price} onChange={(e) => setField("minimum_price", e.target.value)} />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label>Condition</Label>
-              <Select value={form.condition} onValueChange={(v: any) => setField("condition", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="used">Used</SelectItem>
-                  <SelectItem value="damaged">Damaged</SelectItem>
-                </SelectContent>
-              </Select>
+          {/* OTHER */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Other</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Auction Source</Label>
+                <Input value={form.auction_source} onChange={(e) => setField("auction_source", e.target.value)} placeholder="Copart, IAA…" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Arrival Date</Label>
+                <Input type="date" value={form.arrival_date} onChange={(e) => setField("arrival_date", e.target.value)} />
+              </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Title</Label>
-              <Select value={form.title_type} onValueChange={(v: any) => setField("title_type", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="clean">Clean</SelectItem>
-                  <SelectItem value="salvage">Salvage</SelectItem>
-                  <SelectItem value="rebuilt">Rebuilt</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label>Shipping / Import Details</Label>
+              <Textarea value={form.shipping_details} onChange={(e) => setField("shipping_details", e.target.value)} rows={2} />
             </div>
             <div className="space-y-1.5">
-              <Label>Status</Label>
-              <Select value={form.status} onValueChange={(v: any) => setField("status", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="available">Available</SelectItem>
-                  <SelectItem value="reserved">Reserved</SelectItem>
-                  <SelectItem value="sold">Sold</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label>Notes</Label>
+              <Textarea value={form.notes} onChange={(e) => setField("notes", e.target.value)} rows={2} />
             </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Auction Source</Label>
-              <Input value={form.auction_source} onChange={(e) => setField("auction_source", e.target.value)} placeholder="Copart, IAA…" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Arrival Date</Label>
-              <Input type="date" value={form.arrival_date} onChange={(e) => setField("arrival_date", e.target.value)} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Shipping / Import Details</Label>
-            <Textarea value={form.shipping_details} onChange={(e) => setField("shipping_details", e.target.value)} rows={2} />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Notes</Label>
-            <Textarea value={form.notes} onChange={(e) => setField("notes", e.target.value)} rows={2} />
-          </div>
-
-          <div className="space-y-2">
-            <Label>{isEdit ? "Add more photos" : "Photos"}</Label>
+          {/* PHOTOS */}
+          <section className="space-y-2">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">{isEdit ? "Add more photos" : "Photos"}</h3>
             <div className="flex flex-wrap gap-2">
               {files.map((f, i) => (
                 <div key={i} className="relative w-20 h-20 rounded-md overflow-hidden border border-border">
@@ -305,7 +362,7 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
               <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
             </div>
             {!isEdit && <p className="text-xs text-muted-foreground">First image becomes the cover photo.</p>}
-          </div>
+          </section>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
