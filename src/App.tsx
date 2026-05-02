@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import CarDetail from "./pages/CarDetail";
 import Customers from "./pages/Customers";
+import CustomerDetail from "./pages/CustomerDetail";
 import Sales from "./pages/Sales";
 import Expenses from "./pages/Expenses";
 import Repairs from "./pages/Repairs";
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/admin/inventory" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
             <Route path="/admin/inventory/:id" element={<ProtectedRoute><CarDetail /></ProtectedRoute>} />
             <Route path="/admin/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
+            <Route path="/admin/customers/:id" element={<ProtectedRoute><CustomerDetail /></ProtectedRoute>} />
             <Route path="/admin/sales" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
             <Route path="/admin/appointments" element={<ProtectedRoute><Appointments /></ProtectedRoute>} />
 

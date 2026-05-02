@@ -274,11 +274,14 @@ export type Database = {
         Row: {
           address: string | null
           branch_id: string | null
+          code: string | null
           created_at: string
           created_by: string | null
+          deleted_at: string | null
           email: string | null
           full_name: string
           id: string
+          national_id: string | null
           notes: string | null
           phone: string | null
           updated_at: string
@@ -286,11 +289,14 @@ export type Database = {
         Insert: {
           address?: string | null
           branch_id?: string | null
+          code?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           email?: string | null
           full_name: string
           id?: string
+          national_id?: string | null
           notes?: string | null
           phone?: string | null
           updated_at?: string
@@ -298,11 +304,14 @@ export type Database = {
         Update: {
           address?: string | null
           branch_id?: string | null
+          code?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           email?: string | null
           full_name?: string
           id?: string
+          national_id?: string | null
           notes?: string | null
           phone?: string | null
           updated_at?: string
