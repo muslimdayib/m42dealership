@@ -22,7 +22,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
 
   if (authLoading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
