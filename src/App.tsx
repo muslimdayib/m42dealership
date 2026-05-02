@@ -63,7 +63,7 @@ const App = () => (
             <Route path="/admin/appointments" element={<ProtectedRoute><Appointments /></ProtectedRoute>} />
 
             {/* Manager + Admin only */}
-            <Route path="/admin/expenses" element={<RoleGuard allow={["admin", "manager"]}><Expenses /></RoleGuard>} />
+            <Route path="/admin/expenses" element={<Navigate to="/admin/business-expenses" replace />} />
             <Route path="/admin/repairs" element={<RoleGuard allow={["admin", "manager"]}><Repairs /></RoleGuard>} />
             <Route path="/admin/documents" element={<RoleGuard allow={["admin", "manager"]}><Documents /></RoleGuard>} />
 
