@@ -314,6 +314,48 @@ export type Database = {
           },
         ]
       }
+      documents: {
+        Row: {
+          branch_id: string | null
+          car_id: string | null
+          category: string
+          created_at: string
+          customer_id: string | null
+          id: string
+          mime_type: string | null
+          name: string
+          size_bytes: number | null
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          car_id?: string | null
+          category?: string
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          mime_type?: string | null
+          name: string
+          size_bytes?: number | null
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          car_id?: string | null
+          category?: string
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          mime_type?: string | null
+          name?: string
+          size_bytes?: number | null
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       expense_categories: {
         Row: {
           created_at: string

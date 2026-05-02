@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,48 +15,82 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onSaved: () => void;
+  /** When provided, the dialog runs in edit mode and updates this car. */
+  car?: any;
 }
 
-export function CarFormDialog({ open, onOpenChange, onSaved }: Props) {
+const blankForm = () => ({
+  make: "",
+  model: "",
+  year: new Date().getFullYear(),
+  vin: "",
+  color: "",
+  mileage: "",
+  engine_type: "",
+  transmission: "",
+  purchase_price: "",
+  selling_price: "",
+  minimum_price: "",
+  condition: "used" as "new" | "used" | "damaged",
+  title_type: "clean" as "clean" | "salvage" | "rebuilt" | "other",
+  auction_source: "",
+  shipping_details: "",
+  arrival_date: "",
+  status: "available" as "available" | "reserved" | "sold",
+  notes: "",
+});
+
+export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
   const { currentBranch } = useBranch();
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEdit = !!car;
 
-  const [form, setForm] = useState({
-    make: "",
-    model: "",
-    year: new Date().getFullYear(),
-    vin: "",
-    color: "",
-    mileage: "",
-    engine_type: "",
-    transmission: "",
-    purchase_price: "",
-    selling_price: "",
-    minimum_price: "",
-    condition: "used" as "new" | "used" | "damaged",
-    title_type: "clean" as "clean" | "salvage" | "rebuilt" | "other",
-    auction_source: "",
-    shipping_details: "",
-    arrival_date: "",
-    status: "available" as "available" | "reserved" | "sold",
-    notes: "",
-  });
+  const [form, setForm] = useState(blankForm());
 
-  function setField<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
+  // Hydrate form when editing
+  useEffect(() => {
+    if (car && open) {
+      setForm({
+        make: car.make ?? "",
+        model: car.model ?? "",
+        year: car.year ?? new Date().getFullYear(),
+        vin: car.vin ?? "",
+        color: car.color ?? "",
+        mileage: car.mileage?.toString() ?? "",
+        engine_type: car.engine_type ?? "",
+        transmission: car.transmission ?? "",
+        purchase_price: car.purchase_price?.toString() ?? "",
+        selling_price: car.selling_price?.toString() ?? "",
+        minimum_price: car.minimum_price?.toString() ?? "",
+        condition: car.condition ?? "used",
+        title_type: car.title_type ?? "clean",
+        auction_source: car.auction_source ?? "",
+        shipping_details: car.shipping_details ?? "",
+        arrival_date: car.arrival_date ?? "",
+        status: car.status ?? "available",
+        notes: car.notes ?? "",
+      });
+      setFiles([]);
+    } else if (!car && open) {
+      setForm(blankForm());
+      setFiles([]);
+    }
+  }, [car, open]);
+
+  function setField<K extends keyof ReturnType<typeof blankForm>>(k: K, v: ReturnType<typeof blankForm>[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentBranch) return toast.error("Select a branch first");
+    if (!isEdit && !currentBranch) return toast.error("Select a branch first");
     if (!form.make || !form.model || !form.year) return toast.error("Make, model, and year are required");
 
     setSaving(true);
     const payload: any = {
-      branch_id: currentBranch.id,
       make: form.make.trim(),
       model: form.model.trim(),
       year: Number(form.year),
@@ -75,21 +109,39 @@ export function CarFormDialog({ open, onOpenChange, onSaved }: Props) {
       arrival_date: form.arrival_date || null,
       status: form.status,
       notes: form.notes.trim() || null,
-      created_by: user?.id ?? null,
     };
 
-    const { data: car, error } = await supabase.from("cars").insert(payload).select().single();
-    if (error) {
-      setSaving(false);
-      return toast.error(error.message);
+    let carId: string | undefined;
+    if (isEdit) {
+      const { error } = await supabase.from("cars").update(payload).eq("id", car.id);
+      if (error) {
+        setSaving(false);
+        return toast.error(error.message);
+      }
+      carId = car.id;
+    } else {
+      payload.branch_id = currentBranch!.id;
+      payload.created_by = user?.id ?? null;
+      const { data: created, error } = await supabase.from("cars").insert(payload).select().single();
+      if (error) {
+        setSaving(false);
+        return toast.error(error.message);
+      }
+      carId = created.id;
     }
 
-    // Upload images
-    if (files.length > 0 && car) {
+    // Upload any new images
+    if (files.length > 0 && carId) {
+      // For new cars, the first uploaded image is primary. For edits, only mark primary if no images exist yet.
+      let hasPrimary = false;
+      if (isEdit) {
+        const { data: existing } = await supabase.from("car_images").select("is_primary").eq("car_id", carId);
+        hasPrimary = (existing ?? []).some((i: any) => i.is_primary);
+      }
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const ext = file.name.split(".").pop();
-        const path = `${car.id}/${Date.now()}-${i}.${ext}`;
+        const path = `${carId}/${Date.now()}-${i}.${ext}`;
         const { error: upErr } = await supabase.storage.from("car-images").upload(path, file);
         if (upErr) {
           toast.error(`Image upload failed: ${upErr.message}`);
@@ -97,30 +149,28 @@ export function CarFormDialog({ open, onOpenChange, onSaved }: Props) {
         }
         const { data: pub } = supabase.storage.from("car-images").getPublicUrl(path);
         await supabase.from("car_images").insert({
-          car_id: car.id,
+          car_id: carId,
           image_url: pub.publicUrl,
           storage_path: path,
-          is_primary: i === 0,
+          is_primary: !hasPrimary && i === 0,
         });
+        if (!hasPrimary && i === 0) hasPrimary = true;
       }
     }
 
     setSaving(false);
-    toast.success("Car added to inventory");
+    toast.success(isEdit ? "Vehicle updated" : "Car added to inventory");
     onSaved();
     onOpenChange(false);
     setFiles([]);
-    setForm({
-      ...form, make: "", model: "", vin: "", color: "", mileage: "", engine_type: "", transmission: "",
-      purchase_price: "", selling_price: "", minimum_price: "", auction_source: "", shipping_details: "", arrival_date: "", notes: "",
-    });
+    if (!isEdit) setForm(blankForm());
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Add New Vehicle</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{isEdit ? "Edit Vehicle" : "Add New Vehicle"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -239,7 +289,7 @@ export function CarFormDialog({ open, onOpenChange, onSaved }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label>Photos</Label>
+            <Label>{isEdit ? "Add more photos" : "Photos"}</Label>
             <div className="flex flex-wrap gap-2">
               {files.map((f, i) => (
                 <div key={i} className="relative w-20 h-20 rounded-md overflow-hidden border border-border">
@@ -254,14 +304,14 @@ export function CarFormDialog({ open, onOpenChange, onSaved }: Props) {
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
             </div>
-            <p className="text-xs text-muted-foreground">First image becomes the cover photo.</p>
+            {!isEdit && <p className="text-xs text-muted-foreground">First image becomes the cover photo.</p>}
           </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" variant="premium" disabled={saving}>
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              Save Vehicle
+              {isEdit ? "Save Changes" : "Save Vehicle"}
             </Button>
           </DialogFooter>
         </form>
