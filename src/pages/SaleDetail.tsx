@@ -223,6 +223,13 @@ export default function SaleDetail() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ReceiptDialog
+        open={receiptOpen}
+        onOpenChange={setReceiptOpen}
+        saleId={sale.id}
+        currency={cur}
+      />
     </AppLayout>
   );
 }
