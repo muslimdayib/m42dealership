@@ -19,8 +19,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <nav className="flex items-center gap-1 sm:gap-3 text-sm">
             <NavLink to="/showroom" className={({ isActive }) => `px-3 py-1.5 rounded-md hover:text-primary ${isActive ? "text-primary" : "text-muted-foreground"}`}>Inventory</NavLink>
             <NavLink to="/contact" className={({ isActive }) => `px-3 py-1.5 rounded-md hover:text-primary ${isActive ? "text-primary" : "text-muted-foreground"}`}>Contact</NavLink>
-            <Link to="/auth" className="ml-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary px-2 py-1.5">
-              <LogIn className="w-3.5 h-3.5" /> Staff
+            <Link
+              to="/auth"
+              className="ml-2 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition"
+            >
+              <LogIn className="w-3.5 h-3.5" /> Login
             </Link>
           </nav>
         </div>
