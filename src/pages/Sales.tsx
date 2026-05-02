@@ -346,22 +346,31 @@ export default function Sales() {
                       <TableCell className={`text-right font-mono ${profit >= 0 ? "text-success" : "text-destructive"}`}>
                         {formatCurrency(profit, cur)}
                       </TableCell>
-                      <TableCell><Badge variant="secondary" className="capitalize">{s.payment_method}</Badge></TableCell>
-                      <TableCell className="text-sm">{formatDate(s.sale_date)}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="capitalize">{s.payment_method}</Badge>
+                        {showCancelled && s.cancellation_reason && (
+                          <div className="text-xs text-muted-foreground mt-1 max-w-[200px] truncate" title={s.cancellation_reason}>
+                            Reason: {s.cancellation_reason}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">{formatDate(showCancelled ? s.cancelled_at ?? s.sale_date : s.sale_date)}</TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
                           <Button size="icon" variant="ghost" title="View" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
-                            <FileText className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
-                            <Pencil className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          {!showCancelled && <>
+                            <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
+                              <FileText className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </>}
                         </div>
                       </TableCell>
                     </TableRow>
