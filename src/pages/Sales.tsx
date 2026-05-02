@@ -75,6 +75,7 @@ export default function Sales() {
         .from("sales")
         .select("*, cars(id, code, make, model, year, purchase_price), customers(id, full_name, code)")
         .eq("branch_id", currentBranch.id)
+        .eq("status", showCancelled ? "cancelled" : "active")
         .order("sale_date", { ascending: false }),
       supabase
         .from("cars")
