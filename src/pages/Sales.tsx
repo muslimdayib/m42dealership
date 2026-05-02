@@ -464,15 +464,24 @@ export default function Sales() {
       </Dialog>
 
       {/* Delete confirm */}
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => { if (!o) { setToDelete(null); setCancelReason(""); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this sale?</AlertDialogTitle>
+            <AlertDialogTitle>Cancel sale {toDelete?.code}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete <span className="font-mono">{toDelete?.code}</span> and return the car to <strong>Available</strong>.
-              The customer's purchase count will update automatically.
+              Car returns to <strong>Available</strong>, invoice marked <strong>VOID</strong>, and any installment plan is cancelled.
+              The cancelled sale stays in the Cancellation Log.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label>Cancellation reason *</Label>
+            <Textarea
+              rows={3}
+              placeholder="e.g. Customer changed mind, payment failed, vehicle issue…"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+            />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep sale</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
