@@ -241,6 +241,61 @@ function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; 
         </table>
       </div>
 
+      {/* Cost breakdown — purchase + linked car expenses */}
+      {(() => {
+        const purchasePrice = Number(car.purchase_price ?? 0);
+        const expensesTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const totalCost = purchasePrice + expensesTotal;
+        const netProfit = finalPrice - totalCost;
+        return (
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700 border-b border-gray-200 pb-1 mb-3">
+              Cost Breakdown
+            </h3>
+            <table className="w-full text-sm">
+              <tbody>
+                <tr>
+                  <td className="py-1.5 text-gray-600">Vehicle Purchase Price</td>
+                  <td className="py-1.5 text-right font-mono">{formatCurrency(purchasePrice, currency)}</td>
+                </tr>
+                {expenses.length > 0 && (
+                  <tr>
+                    <td colSpan={2} className="pt-3 pb-1 text-xs uppercase tracking-wide text-gray-500">
+                      Linked Car Expenses
+                    </td>
+                  </tr>
+                )}
+                {expenses.map((e) => (
+                  <tr key={e.id} className="border-t border-gray-100">
+                    <td className="py-1.5 text-gray-700">
+                      <div>{e.category_name ?? "Expense"}{e.description ? ` — ${e.description}` : ""}</div>
+                      <div className="text-xs text-gray-400">{formatDate(e.expense_date)}</div>
+                    </td>
+                    <td className="py-1.5 text-right font-mono">{formatCurrency(e.amount, currency)}</td>
+                  </tr>
+                ))}
+                {expenses.length > 0 && (
+                  <tr className="border-t border-gray-200">
+                    <td className="py-1.5 text-gray-600">Expenses Subtotal</td>
+                    <td className="py-1.5 text-right font-mono">{formatCurrency(expensesTotal, currency)}</td>
+                  </tr>
+                )}
+                <tr className="border-t border-gray-300">
+                  <td className="py-2 font-semibold">Total Cost</td>
+                  <td className="py-2 text-right font-mono font-bold">{formatCurrency(totalCost, currency)}</td>
+                </tr>
+                <tr className="border-t border-gray-300">
+                  <td className="py-2 font-semibold">Net {netProfit >= 0 ? "Profit" : "Loss"}</td>
+                  <td className={`py-2 text-right font-mono font-bold ${netProfit >= 0 ? "text-green-700" : "text-red-700"}`}>
+                    {formatCurrency(netProfit, currency)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        );
+      })()}
+
       {snap.notes && (
         <div className="mt-4 text-sm">
           <div className="font-semibold text-gray-700">Notes</div>
