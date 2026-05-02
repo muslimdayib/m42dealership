@@ -972,6 +972,9 @@ export type Database = {
       sales: {
         Row: {
           branch_id: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           car_id: string
           code: string | null
           created_at: string
@@ -984,9 +987,13 @@ export type Database = {
           payment_method: Database["public"]["Enums"]["payment_method"]
           sale_date: string
           selling_price: number
+          status: string
         }
         Insert: {
           branch_id: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           car_id: string
           code?: string | null
           created_at?: string
@@ -999,9 +1006,13 @@ export type Database = {
           payment_method?: Database["public"]["Enums"]["payment_method"]
           sale_date?: string
           selling_price: number
+          status?: string
         }
         Update: {
           branch_id?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           car_id?: string
           code?: string | null
           created_at?: string
@@ -1014,6 +1025,7 @@ export type Database = {
           payment_method?: Database["public"]["Enums"]["payment_method"]
           sale_date?: string
           selling_price?: number
+          status?: string
         }
         Relationships: [
           {
