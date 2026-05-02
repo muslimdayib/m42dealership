@@ -276,6 +276,7 @@ export default function Sales() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Sale ID</TableHead>
+                  <TableHead>Receipt</TableHead>
                   <TableHead>Vehicle</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead className="text-right">Final Price</TableHead>
@@ -291,6 +292,7 @@ export default function Sales() {
                   return (
                     <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                       <TableCell className="font-mono text-xs">{s.code ?? "—"}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{receiptBySale[s.id] ?? "—"}</TableCell>
                       <TableCell className="font-medium">
                         {s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model}` : "—"}
                       </TableCell>
