@@ -19,6 +19,7 @@ import Repairs from "./pages/Repairs";
 import Appointments from "./pages/Appointments";
 import Users from "./pages/Users";
 import Documents from "./pages/Documents";
+import Settings from "./pages/Settings";
 import PublicShowroom from "./pages/PublicShowroom";
 import PublicCarDetail from "./pages/PublicCarDetail";
 import Contact from "./pages/Contact";
