@@ -183,6 +183,7 @@ export type Database = {
           arrival_date: string | null
           auction_source: string | null
           branch_id: string
+          code: string | null
           color: string | null
           condition: Database["public"]["Enums"]["car_condition"]
           created_at: string
@@ -209,6 +210,7 @@ export type Database = {
           arrival_date?: string | null
           auction_source?: string | null
           branch_id: string
+          code?: string | null
           color?: string | null
           condition?: Database["public"]["Enums"]["car_condition"]
           created_at?: string
@@ -235,6 +237,7 @@ export type Database = {
           arrival_date?: string | null
           auction_source?: string | null
           branch_id?: string
+          code?: string | null
           color?: string | null
           condition?: Database["public"]["Enums"]["car_condition"]
           created_at?: string
