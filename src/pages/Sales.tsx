@@ -263,12 +263,17 @@ export default function Sales() {
             <h2 className="font-display text-2xl font-bold">Sales</h2>
             <p className="text-sm text-muted-foreground">Record, track, and analyze every sale.</p>
           </div>
-          <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Record Sale</Button>
+          <div className="flex gap-2">
+            <Button variant={showCancelled ? "outline" : "secondary"} onClick={() => setShowCancelled(!showCancelled)}>
+              {showCancelled ? "View Active" : "Cancellation Log"}
+            </Button>
+            <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Record Sale</Button>
+          </div>
         </div>
 
         {/* Summary cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Sales" value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard label={showCancelled ? "Cancelled" : "Total Sales"} value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Revenue" value={formatCurrency(summary.revenue, cur)} icon={<Receipt className="w-5 h-5" />} variant="success" />
           <StatCard label="Total Profit" value={formatCurrency(summary.profit, cur)} icon={<TrendingUp className="w-5 h-5" />} variant="success" />
           <StatCard label="Total Loss" value={formatCurrency(summary.loss, cur)} icon={<TrendingDown className="w-5 h-5" />} variant={summary.loss > 0 ? "destructive" : "default"} />
