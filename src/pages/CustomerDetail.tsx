@@ -9,9 +9,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { CustomerTag } from "./Customers";
-import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign } from "lucide-react";
+import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/format";
+import { CustomerEditDialog } from "@/components/CustomerEditDialog";
 
 export default function CustomerDetail() {
   const { id } = useParams();
