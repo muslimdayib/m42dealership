@@ -96,6 +96,8 @@ const App = () => (
             <Route path="/admin/auctions" element={<RoleGuard allow={["admin", "manager"]}><Auctions /></RoleGuard>} />
             <Route path="/admin/auctions/:id" element={<RoleGuard allow={["admin", "manager"]}><AuctionDetail /></RoleGuard>} />
             <Route path="/admin/auction-sources" element={<RoleGuard allow={["admin", "manager"]}><AuctionSources /></RoleGuard>} />
+            <Route path="/admin/hr" element={<RoleGuard allow={["admin", "manager"]}><Employees /></RoleGuard>} />
+            <Route path="/admin/hr/:id" element={<RoleGuard allow={["admin", "manager"]}><EmployeeDetail /></RoleGuard>} />
             <Route path="/users" element={<Navigate to="/admin/users" replace />} />
 
             <Route path="*" element={<NotFound />} />
