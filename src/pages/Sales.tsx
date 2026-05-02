@@ -426,6 +426,13 @@ export default function Sales() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ReceiptDialog
+        open={!!receiptSaleId}
+        onOpenChange={(o) => !o && setReceiptSaleId(null)}
+        saleId={receiptSaleId}
+        currency={cur}
+      />
     </AppLayout>
   );
 }
