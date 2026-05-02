@@ -24,6 +24,9 @@ import Appointments from "./pages/Appointments";
 import Users from "./pages/Users";
 import Documents from "./pages/Documents";
 import Settings from "./pages/Settings";
+import Installments from "./pages/Installments";
+import InstallmentDetail from "./pages/InstallmentDetail";
+import Invoices from "./pages/Invoices";
 import PublicShowroom from "./pages/PublicShowroom";
 import PublicCarDetail from "./pages/PublicCarDetail";
 import Contact from "./pages/Contact";
@@ -82,6 +85,9 @@ const App = () => (
             <Route path="/expenses" element={<Navigate to="/admin/expenses" replace />} />
             <Route path="/repairs" element={<Navigate to="/admin/repairs" replace />} />
             <Route path="/documents" element={<Navigate to="/admin/documents" replace />} />
+            <Route path="/admin/installments" element={<RoleGuard allow={["admin", "manager"]}><Installments /></RoleGuard>} />
+            <Route path="/admin/installments/:id" element={<RoleGuard allow={["admin", "manager"]}><InstallmentDetail /></RoleGuard>} />
+            <Route path="/admin/invoices" element={<RoleGuard allow={["admin", "manager"]}><Invoices /></RoleGuard>} />
             <Route path="/users" element={<Navigate to="/admin/users" replace />} />
 
             <Route path="*" element={<NotFound />} />

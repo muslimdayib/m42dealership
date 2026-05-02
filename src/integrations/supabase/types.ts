@@ -623,6 +623,192 @@ export type Database = {
         }
         Relationships: []
       }
+      installment_payments: {
+        Row: {
+          amount_due: number
+          amount_paid: number
+          created_at: string
+          due_date: string
+          id: string
+          notes: string | null
+          paid_date: string | null
+          payment_method: string | null
+          payment_number: number
+          plan_id: string
+          proof_path: string | null
+          proof_url: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_due?: number
+          amount_paid?: number
+          created_at?: string
+          due_date: string
+          id?: string
+          notes?: string | null
+          paid_date?: string | null
+          payment_method?: string | null
+          payment_number: number
+          plan_id: string
+          proof_path?: string | null
+          proof_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_due?: number
+          amount_paid?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          notes?: string | null
+          paid_date?: string | null
+          payment_method?: string | null
+          payment_number?: number
+          plan_id?: string
+          proof_path?: string | null
+          proof_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      installment_plans: {
+        Row: {
+          branch_id: string
+          car_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          down_payment: number
+          financed_amount: number
+          first_due_date: string
+          frequency: string
+          id: string
+          notes: string | null
+          num_installments: number
+          sale_id: string
+          status: string
+          total_price: number
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          car_id: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          down_payment?: number
+          financed_amount?: number
+          first_due_date: string
+          frequency?: string
+          id?: string
+          notes?: string | null
+          num_installments?: number
+          sale_id: string
+          status?: string
+          total_price?: number
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          car_id?: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          down_payment?: number
+          financed_amount?: number
+          first_due_date?: string
+          frequency?: string
+          id?: string
+          notes?: string | null
+          num_installments?: number
+          sale_id?: string
+          status?: string
+          total_price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          amount: number
+          amount_paid: number
+          balance: number
+          branch_id: string | null
+          car_id: string | null
+          code: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_id: string | null
+          due_date: string | null
+          id: string
+          installment_payment_id: string | null
+          installment_plan_id: string | null
+          issued_at: string
+          notes: string | null
+          repair_id: string | null
+          sale_id: string | null
+          snapshot: Json
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          amount_paid?: number
+          balance?: number
+          branch_id?: string | null
+          car_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_id?: string | null
+          due_date?: string | null
+          id?: string
+          installment_payment_id?: string | null
+          installment_plan_id?: string | null
+          issued_at?: string
+          notes?: string | null
+          repair_id?: string | null
+          sale_id?: string | null
+          snapshot?: Json
+          status?: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          amount_paid?: number
+          balance?: number
+          branch_id?: string | null
+          car_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_id?: string | null
+          due_date?: string | null
+          id?: string
+          installment_payment_id?: string | null
+          installment_plan_id?: string | null
+          issued_at?: string
+          notes?: string | null
+          repair_id?: string | null
+          sale_id?: string | null
+          snapshot?: Json
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

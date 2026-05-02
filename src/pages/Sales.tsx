@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
 import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt, FileText } from "lucide-react";
 import { ReceiptDialog } from "@/components/ReceiptDialog";
+import { InstallmentSetupDialog } from "@/components/InstallmentSetupDialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { StatCard } from "@/components/StatCard";
@@ -53,6 +54,7 @@ export default function Sales() {
   const [toDelete, setToDelete] = useState<any | null>(null);
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
   const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
+  const [installmentSale, setInstallmentSale] = useState<any | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
 
   // filters
@@ -180,19 +182,47 @@ export default function Sales() {
       if (error) return toast.error(error.message);
       toast.success("Sale updated");
     } else {
-      const { error } = await supabase.from("sales").insert({
+      const sellingPrice = Number(form.selling_price);
+      const discount = Number(form.discount || 0);
+      const finalPrice = Math.max(0, sellingPrice - discount);
+      const { data: created, error } = await supabase.from("sales").insert({
         branch_id: currentBranch.id,
         car_id: form.car_id,
         customer_id: form.customer_id || null,
-        selling_price: Number(form.selling_price),
-        discount: Number(form.discount || 0),
+        selling_price: sellingPrice,
+        discount,
         payment_method: form.payment_method,
         sale_date: form.sale_date,
         notes: form.notes.trim() || null,
         created_by: user?.id ?? null,
-      });
+      }).select("*, cars(*), customers(*)").single();
       if (error) return toast.error(error.message);
       toast.success("🎉 Sale recorded — car marked as sold");
+
+      // Auto-create Sale Invoice
+      await supabase.from("invoices").insert({
+        type: "sale",
+        branch_id: currentBranch.id,
+        sale_id: created.id,
+        customer_id: created.customer_id,
+        car_id: created.car_id,
+        amount: finalPrice,
+        amount_paid: form.payment_method === "installment" ? 0 : finalPrice,
+        balance: form.payment_method === "installment" ? finalPrice : 0,
+        currency: currentBranch.currency,
+        status: form.payment_method === "installment" ? "unpaid" : "paid",
+        due_date: form.sale_date,
+        created_by: user?.id ?? null,
+        snapshot: {
+          selling_price: sellingPrice, discount, final_price: finalPrice,
+          payment_method: form.payment_method, sale_date: form.sale_date, notes: form.notes,
+        },
+      });
+
+      // If installment, open setup dialog
+      if (form.payment_method === "installment") {
+        setInstallmentSale({ ...created, final_price: finalPrice });
+      }
     }
 
     setOpen(false);
@@ -442,6 +472,14 @@ export default function Sales() {
         onOpenChange={(o) => !o && setReceiptSaleId(null)}
         saleId={receiptSaleId}
         currency={cur}
+      />
+
+      <InstallmentSetupDialog
+        open={!!installmentSale}
+        onOpenChange={(o) => !o && setInstallmentSale(null)}
+        sale={installmentSale}
+        currency={cur}
+        onCreated={load}
       />
     </AppLayout>
   );
