@@ -20,7 +20,7 @@ import { useAuth, AppRole } from "@/hooks/useAuth";
 interface NavItem { title: string; url: string; icon: any; allow: AppRole[] }
 
 const items: NavItem[] = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard, allow: ["admin", "manager", "staff"] },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, allow: ["admin", "manager", "staff"] },
   { title: "Inventory", url: "/inventory", icon: Car, allow: ["admin", "manager", "staff"] },
   { title: "Customers", url: "/customers", icon: Users, allow: ["admin", "manager", "staff"] },
   { title: "Sales", url: "/sales", icon: DollarSign, allow: ["admin", "manager", "staff"] },
@@ -40,7 +40,7 @@ export function AppSidebar() {
   const { user, roles, isAdmin } = useAuth();
 
   const isActive = (path: string) =>
-    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
+    path === "/dashboard" ? location.pathname === "/dashboard" : location.pathname.startsWith(path);
 
   const visible = items.filter((it) => roles.some((r) => it.allow.includes(r)));
 
@@ -68,7 +68,7 @@ export function AppSidebar() {
               {visible.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                    <NavLink to={item.url} end={item.url === "/"}>
+                    <NavLink to={item.url} end={item.url === "/dashboard"}>
                       <item.icon className="w-4 h-4" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
