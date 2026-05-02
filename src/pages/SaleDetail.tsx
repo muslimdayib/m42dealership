@@ -9,7 +9,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown } from "lucide-react";
+import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown, FileText } from "lucide-react";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { toast } from "sonner";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { useBranch } from "@/contexts/BranchContext";
@@ -22,6 +23,7 @@ export default function SaleDetail() {
   const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   useEffect(() => { if (id) load(); }, [id]);
 
