@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe, FileText } from "lucide-react";
 import {
   Sidebar,
@@ -20,28 +20,29 @@ import { useAuth, AppRole } from "@/hooks/useAuth";
 interface NavItem { title: string; url: string; icon: any; allow: AppRole[] }
 
 const items: NavItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, allow: ["admin", "manager", "staff"] },
-  { title: "Inventory", url: "/inventory", icon: Car, allow: ["admin", "manager", "staff"] },
-  { title: "Customers", url: "/customers", icon: Users, allow: ["admin", "manager", "staff"] },
-  { title: "Sales", url: "/sales", icon: DollarSign, allow: ["admin", "manager", "staff"] },
-  { title: "Appointments", url: "/appointments", icon: Calendar, allow: ["admin", "manager", "staff"] },
-  { title: "Expenses", url: "/expenses", icon: Receipt, allow: ["admin", "manager"] },
-  { title: "Repairs", url: "/repairs", icon: Wrench, allow: ["admin", "manager"] },
-  { title: "Documents", url: "/documents", icon: FileText, allow: ["admin", "manager"] },
+  { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard, allow: ["admin", "manager", "staff"] },
+  { title: "Inventory", url: "/admin/inventory", icon: Car, allow: ["admin", "manager", "staff"] },
+  { title: "Customers", url: "/admin/customers", icon: Users, allow: ["admin", "manager", "staff"] },
+  { title: "Sales", url: "/admin/sales", icon: DollarSign, allow: ["admin", "manager", "staff"] },
+  { title: "Appointments", url: "/admin/appointments", icon: Calendar, allow: ["admin", "manager", "staff"] },
+  { title: "Expenses", url: "/admin/expenses", icon: Receipt, allow: ["admin", "manager"] },
+  { title: "Repairs", url: "/admin/repairs", icon: Wrench, allow: ["admin", "manager"] },
+  { title: "Documents", url: "/admin/documents", icon: FileText, allow: ["admin", "manager"] },
 ];
 
 const adminItems: NavItem[] = [
-  { title: "Users & Roles", url: "/users", icon: ShieldCheck, allow: ["admin"] },
+  { title: "Users & Roles", url: "/admin/users", icon: ShieldCheck, allow: ["admin"] },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, roles, isAdmin } = useAuth();
 
   const isActive = (path: string) =>
-    path === "/dashboard" ? location.pathname === "/dashboard" : location.pathname.startsWith(path);
+    path === "/admin/dashboard" ? location.pathname === "/admin/dashboard" : location.pathname.startsWith(path);
 
   const visible = items.filter((it) => roles.some((r) => it.allow.includes(r)));
 
@@ -69,7 +70,7 @@ export function AppSidebar() {
               {visible.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                    <NavLink to={item.url} end={item.url === "/dashboard"}>
+                    <NavLink to={item.url} end={item.url === "/admin/dashboard"}>
                       <item.icon className="w-4 h-4" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
@@ -105,7 +106,7 @@ export function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/showroom" target="_blank">
+                  <NavLink to="/" target="_blank">
                     <Globe className="w-4 h-4" />
                     {!collapsed && <span>Public Showroom</span>}
                   </NavLink>
@@ -128,7 +129,10 @@ export function AppSidebar() {
         <Button
           variant="ghost"
           size={collapsed ? "icon" : "sm"}
-          onClick={() => supabase.auth.signOut()}
+          onClick={async () => {
+            await supabase.auth.signOut();
+            navigate("/", { replace: true });
+          }}
           className="w-full justify-start"
         >
           <LogOut className="w-4 h-4" />

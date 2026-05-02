@@ -56,7 +56,7 @@ export default function CarDetail() {
     setDeleting(false);
     if (error) return toast.error(error.message);
     toast.success("Vehicle deleted");
-    navigate("/inventory");
+    navigate("/admin/inventory");
   }
 
   async function deleteImage(img: any) {
@@ -88,7 +88,7 @@ export default function CarDetail() {
     <AppLayout>
       <div className="max-w-6xl space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <Link to="/inventory" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
+          <Link to="/admin/inventory" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
             <ArrowLeft className="w-4 h-4 mr-1" /> Back to inventory
           </Link>
           {canManage && (
