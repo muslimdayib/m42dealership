@@ -61,7 +61,7 @@ export default function Reports() {
       supabase.from("business_expenses").select("amount").eq("branch_id", currentBranch.id),
       supabase.from("car_expenses").select("amount, cars!inner(branch_id)").eq("cars.branch_id", currentBranch.id),
     ]);
-    const rev = (s.data ?? []).reduce((t: number, r: any) => t + Number(r.final_price ?? (r.selling_price - (r.discount ?? 0)) ?? 0), 0);
+    const rev = (s.data ?? []).reduce((t: number, r: any) => t + Number(r.final_price ?? (Number(r.selling_price ?? 0) - Number(r.discount ?? 0))), 0);
     const exp = (b.data ?? []).reduce((t: number, r: any) => t + Number(r.amount), 0)
               + (c.data ?? []).reduce((t: number, r: any) => t + Number(r.amount), 0);
     setAllRevenue(rev);
