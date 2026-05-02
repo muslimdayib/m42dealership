@@ -168,7 +168,8 @@ export default function CustomerDetail() {
                   <tr>
                     <td className="py-3 pr-4 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Total</td>
                     <td></td>
-                    <td className="py-3 text-right font-mono">{formatCurrency(totalSpent)}</td>
+                    <td className="py-3 pr-4 text-right font-mono">{formatCurrency(totalSpent)}</td>
+                    <td></td>
                   </tr>
                 </tfoot>
               </table>
@@ -182,6 +183,12 @@ export default function CustomerDetail() {
         open={editOpen}
         onOpenChange={setEditOpen}
         onSaved={(updated) => setCustomer((prev: any) => ({ ...prev, ...updated }))}
+      />
+
+      <ReceiptDialog
+        open={!!receiptSaleId}
+        onOpenChange={(o) => !o && setReceiptSaleId(null)}
+        saleId={receiptSaleId}
       />
 
       <AlertDialog open={confirmDel} onOpenChange={setConfirmDel}>
