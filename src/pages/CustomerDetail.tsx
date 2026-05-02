@@ -9,10 +9,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { CustomerTag } from "./Customers";
-import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign, Pencil } from "lucide-react";
+import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign, Pencil, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/format";
 import { CustomerEditDialog } from "@/components/CustomerEditDialog";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 
 export default function CustomerDetail() {
   const { id } = useParams();
@@ -23,6 +24,7 @@ export default function CustomerDetail() {
   const [loading, setLoading] = useState(true);
   const [confirmDel, setConfirmDel] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -134,15 +136,16 @@ export default function CustomerDetail() {
                   <tr>
                     <th className="text-left py-2 pr-4">Car</th>
                     <th className="text-left py-2 pr-4">Date</th>
-                    <th className="text-right py-2">Price</th>
+                    <th className="text-right py-2 pr-4">Price</th>
+                    <th className="text-right py-2">Receipt</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {sales.map((s) => {
                     const car = cars[s.car_id];
                     return (
-                      <tr key={s.id} className="hover:bg-secondary/30 cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
-                        <td className="py-3 pr-4">
+                      <tr key={s.id} className="hover:bg-secondary/30">
+                        <td className="py-3 pr-4 cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                           {car ? (
                             <div>
                               <div className="font-medium">{car.year} {car.make} {car.model}</div>
@@ -151,7 +154,12 @@ export default function CustomerDetail() {
                           ) : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="py-3 pr-4">{s.sale_date ? new Date(s.sale_date).toLocaleDateString() : "—"}</td>
-                        <td className="py-3 text-right font-mono">{formatCurrency(Number(s.final_price ?? s.selling_price ?? 0))}</td>
+                        <td className="py-3 pr-4 text-right font-mono">{formatCurrency(Number(s.final_price ?? s.selling_price ?? 0))}</td>
+                        <td className="py-3 text-right">
+                          <Button size="sm" variant="ghost" onClick={() => setReceiptSaleId(s.id)}>
+                            <FileText className="w-4 h-4" /> Print
+                          </Button>
+                        </td>
                       </tr>
                     );
                   })}
