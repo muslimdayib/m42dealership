@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-export type AppRole = "admin" | "staff";
+export type AppRole = "admin" | "manager" | "staff";
 
 export interface AuthState {
   user: User | null;
@@ -10,6 +10,12 @@ export interface AuthState {
   loading: boolean;
   roles: AppRole[];
   isAdmin: boolean;
+  isManager: boolean;
+  isStaff: boolean;
+  /** Admin OR Manager — i.e. management-level access. */
+  canManage: boolean;
+  /** Can view sensitive financials (purchase price, profit, full expenses, diagnostics). */
+  canViewFinancials: boolean;
 }
 
 export function useAuth(): AuthState {
@@ -19,12 +25,10 @@ export function useAuth(): AuthState {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Set up listener FIRST
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
-        // defer
         setTimeout(() => fetchRoles(newSession.user.id), 0);
       } else {
         setRoles([]);
@@ -49,11 +53,19 @@ export function useAuth(): AuthState {
     setRoles((data?.map((r) => r.role as AppRole)) ?? []);
   }
 
+  const isAdmin = roles.includes("admin");
+  const isManager = roles.includes("manager");
+  const isStaff = roles.includes("staff");
+
   return {
     user,
     session,
     loading,
     roles,
-    isAdmin: roles.includes("admin"),
+    isAdmin,
+    isManager,
+    isStaff,
+    canManage: isAdmin || isManager,
+    canViewFinancials: isAdmin, // only admin/owner sees purchase price, profit, internal notes
   };
 }
