@@ -50,31 +50,25 @@ export function useAuth(): AuthState {
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
-    let next = (data?.map((r) => r.role as AppRole)) ?? [];
-    // Temporary single-admin mode: every signed-in user is treated as admin.
-    if (!next.includes("admin")) {
-      next = ["admin", ...next];
-      // Best-effort backfill so server-side RLS also sees the admin role.
-      supabase.from("user_roles").insert({ user_id: userId, role: "admin" }).then(() => {});
-    }
-    setRoles(next);
+    setRoles((data?.map((r) => r.role as AppRole)) ?? []);
   }
 
-  // Temporary single-admin mode: any authenticated user has full admin access.
-  const effectiveRoles: AppRole[] = user ? (roles.length ? roles : ["admin"]) : [];
-  const isAdmin = !!user;
-  const isManager = !!user;
-  const isStaff = !!user;
+  const isAdmin = roles.includes("admin");
+  const isManager = roles.includes("manager");
+  const isStaff = roles.includes("staff");
+  const canManage = isAdmin || isManager;
+  const canViewFinancials = isAdmin || isManager;
 
   return {
     user,
     session,
     loading,
-    roles: effectiveRoles,
+    roles,
     isAdmin,
     isManager,
     isStaff,
-    canManage: !!user,
-    canViewFinancials: !!user,
+    canManage,
+    canViewFinancials,
   };
 }
+
