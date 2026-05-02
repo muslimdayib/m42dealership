@@ -1,26 +1,35 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useBranch } from "@/contexts/BranchContext";
-import { ArrowLeft, Car as CarIcon, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Car as CarIcon, AlertTriangle, Pencil, Trash2, Star, X } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { CarExpensesPanel } from "@/components/CarExpensesPanel";
 import { CarRepairsPanel } from "@/components/CarRepairsPanel";
+import { CarFormDialog } from "@/components/CarFormDialog";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 export default function CarDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { currentBranch } = useBranch();
-  const { canViewFinancials, canManage } = useAuth();
+  const { canViewFinancials, canManage, isAdmin } = useAuth();
   const [car, setCar] = useState<any>(null);
   const [images, setImages] = useState<any[]>([]);
   const [expenseTotal, setExpenseTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => { if (id) load(); }, [id]);
 
@@ -37,6 +46,36 @@ export default function CarDetail() {
     setLoading(false);
   }
 
+  async function deleteCar() {
+    if (!car) return;
+    setDeleting(true);
+    // Best-effort cleanup of storage objects
+    const paths = images.map((i) => i.storage_path).filter(Boolean) as string[];
+    if (paths.length > 0) await supabase.storage.from("car-images").remove(paths);
+    const { error } = await supabase.from("cars").delete().eq("id", car.id);
+    setDeleting(false);
+    if (error) return toast.error(error.message);
+    toast.success("Vehicle deleted");
+    navigate("/inventory");
+  }
+
+  async function deleteImage(img: any) {
+    if (!confirm("Remove this photo?")) return;
+    if (img.storage_path) await supabase.storage.from("car-images").remove([img.storage_path]);
+    const { error } = await supabase.from("car_images").delete().eq("id", img.id);
+    if (error) return toast.error(error.message);
+    load();
+  }
+
+  async function setPrimary(img: any) {
+    // Clear current primary then set this one
+    await supabase.from("car_images").update({ is_primary: false }).eq("car_id", car.id);
+    const { error } = await supabase.from("car_images").update({ is_primary: true }).eq("id", img.id);
+    if (error) return toast.error(error.message);
+    toast.success("Cover photo updated");
+    load();
+  }
+
   if (loading) return <AppLayout><p className="text-muted-foreground">Loading…</p></AppLayout>;
   if (!car) return <AppLayout><p>Car not found</p></AppLayout>;
 
@@ -48,20 +87,80 @@ export default function CarDetail() {
   return (
     <AppLayout>
       <div className="max-w-6xl space-y-6">
-        <Link to="/inventory" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
-          <ArrowLeft className="w-4 h-4 mr-1" /> Back to inventory
-        </Link>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <Link to="/inventory" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to inventory
+          </Link>
+          {canManage && (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setEditOpen(true)}>
+                <Pencil className="w-4 h-4" /> Edit
+              </Button>
+              {isAdmin && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">
+                      <Trash2 className="w-4 h-4" /> Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete this vehicle?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This permanently removes {car.year} {car.make} {car.model}, all its photos, expenses, and repair records. This cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={deleteCar} disabled={deleting}>
+                        {deleting ? "Deleting…" : "Delete vehicle"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="overflow-hidden bg-secondary aspect-[4/3]">
-            {images[0] ? (
-              <img src={images[0].image_url} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <CarIcon className="w-16 h-16 text-muted-foreground/40" />
+          <div className="space-y-3">
+            <Card className="overflow-hidden bg-secondary aspect-[4/3]">
+              {images[0] ? (
+                <img src={images[0].image_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <CarIcon className="w-16 h-16 text-muted-foreground/40" />
+                </div>
+              )}
+            </Card>
+            {images.length > 1 && (
+              <div className="grid grid-cols-4 gap-2">
+                {images.map((img) => (
+                  <div key={img.id} className="relative group aspect-square rounded-md overflow-hidden border border-border bg-secondary">
+                    <img src={img.image_url} alt="" className="w-full h-full object-cover" />
+                    {img.is_primary && (
+                      <div className="absolute top-1 left-1 bg-primary text-primary-foreground rounded-full p-1">
+                        <Star className="w-3 h-3" fill="currentColor" />
+                      </div>
+                    )}
+                    {canManage && (
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
+                        {!img.is_primary && (
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-white hover:bg-white/20" onClick={() => setPrimary(img)} title="Make cover">
+                            <Star className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-white hover:bg-white/20" onClick={() => deleteImage(img)} title="Delete">
+                          <X className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
-          </Card>
+          </div>
 
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
@@ -144,6 +243,8 @@ export default function CarDetail() {
           </Tabs>
         )}
       </div>
+
+      <CarFormDialog open={editOpen} onOpenChange={setEditOpen} onSaved={load} car={car} />
     </AppLayout>
   );
 }
