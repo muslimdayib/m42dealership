@@ -236,10 +236,17 @@ export default function Sales() {
 
   async function confirmDelete() {
     if (!toDelete) return;
-    const { error } = await supabase.from("sales").delete().eq("id", toDelete.id);
+    if (!cancelReason.trim()) return toast.error("Cancellation reason is required");
+    const { error } = await supabase.from("sales").update({
+      status: "cancelled",
+      cancellation_reason: cancelReason.trim(),
+      cancelled_at: new Date().toISOString(),
+      cancelled_by: user?.id ?? null,
+    } as any).eq("id", toDelete.id);
     if (error) return toast.error(error.message);
-    toast.success("Sale cancelled — car returned to inventory");
+    toast.success("Sale cancelled — car returned, invoice voided");
     setToDelete(null);
+    setCancelReason("");
     load();
   }
 
