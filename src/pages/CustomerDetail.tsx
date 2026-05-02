@@ -141,13 +141,13 @@ export default function CustomerDetail() {
                   {sales.map((s) => {
                     const car = cars[s.car_id];
                     return (
-                      <tr key={s.id} className="hover:bg-secondary/30">
+                      <tr key={s.id} className="hover:bg-secondary/30 cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                         <td className="py-3 pr-4">
                           {car ? (
-                            <Link to={`/admin/inventory/${car.id}`} className="hover:underline">
+                            <div>
                               <div className="font-medium">{car.year} {car.make} {car.model}</div>
                               <div className="text-xs font-mono text-muted-foreground">{car.code}</div>
-                            </Link>
+                            </div>
                           ) : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="py-3 pr-4">{s.sale_date ? new Date(s.sale_date).toLocaleDateString() : "—"}</td>

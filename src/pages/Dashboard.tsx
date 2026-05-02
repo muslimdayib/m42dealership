@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useBranch } from "@/contexts/BranchContext";
-import { Car, DollarSign, TrendingUp, Receipt, AlertTriangle } from "lucide-react";
+import { Car, DollarSign, TrendingUp, TrendingDown, Receipt, AlertTriangle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,8 +15,11 @@ interface DashStats {
   available: number;
   reserved: number;
   sold: number;
+  totalSales: number;
   totalRevenue: number;
   totalExpenses: number;
+  totalProfit: number;
+  totalLoss: number;
   netProfit: number;
 }
 
@@ -37,25 +40,39 @@ export default function Dashboard() {
     setLoading(true);
     const [carsRes, salesRes, expensesRes, recentRes] = await Promise.all([
       supabase.from("cars").select("status, purchase_price").eq("branch_id", currentBranch.id),
-      supabase.from("sales").select("final_price, selling_price").eq("branch_id", currentBranch.id),
-      supabase.from("car_expenses").select("amount, cars!inner(branch_id)").eq("cars.branch_id", currentBranch.id),
-      supabase.from("sales").select("id, sale_date, final_price, cars(make,model,year), customers(full_name)").eq("branch_id", currentBranch.id).order("sale_date", { ascending: false }).limit(5),
+      supabase.from("sales").select("car_id, final_price, selling_price, cars(purchase_price)").eq("branch_id", currentBranch.id),
+      supabase.from("car_expenses").select("car_id, amount, cars!inner(branch_id)").eq("cars.branch_id", currentBranch.id),
+      supabase.from("sales").select("id, code, sale_date, final_price, cars(make,model,year), customers(full_name)").eq("branch_id", currentBranch.id).order("sale_date", { ascending: false }).limit(5),
     ]);
 
     const cars = carsRes.data ?? [];
     const sales = salesRes.data ?? [];
     const expenses = expensesRes.data ?? [];
     const totalRevenue = sales.reduce((s, x: any) => s + Number(x.final_price ?? 0), 0);
-    const totalPurchase = cars.filter((c: any) => c.status === "sold").reduce((s, x: any) => s + Number(x.purchase_price ?? 0), 0);
     const totalExpenses = expenses.reduce((s, x: any) => s + Number(x.amount ?? 0), 0);
+
+    // Per-car expense map for accurate per-sale profit
+    const exByCar: Record<string, number> = {};
+    for (const e of expenses as any[]) {
+      exByCar[e.car_id] = (exByCar[e.car_id] ?? 0) + Number(e.amount ?? 0);
+    }
+    let totalProfit = 0, totalLoss = 0;
+    for (const s of sales as any[]) {
+      const cost = Number(s.cars?.purchase_price ?? 0) + (exByCar[s.car_id] ?? 0);
+      const p = Number(s.final_price ?? s.selling_price ?? 0) - cost;
+      if (p >= 0) totalProfit += p; else totalLoss += -p;
+    }
     setStats({
       totalCars: cars.length,
       available: cars.filter((c: any) => c.status === "available").length,
       reserved: cars.filter((c: any) => c.status === "reserved").length,
       sold: cars.filter((c: any) => c.status === "sold").length,
+      totalSales: sales.length,
       totalRevenue,
       totalExpenses,
-      netProfit: totalRevenue - totalPurchase - totalExpenses,
+      totalProfit,
+      totalLoss,
+      netProfit: totalProfit - totalLoss,
     });
     setRecentSales(recentRes.data ?? []);
     setLoading(false);
@@ -82,10 +99,34 @@ export default function Dashboard() {
           />
           {canViewFinancials && (
             <StatCard
+              label="Total Sales"
+              value={stats?.totalSales ?? "—"}
+              icon={<DollarSign className="w-5 h-5" />}
+              trend="Completed transactions"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
               label="Revenue"
               value={formatCurrency(stats?.totalRevenue, currentBranch?.currency)}
-              icon={<DollarSign className="w-5 h-5" />}
+              icon={<Receipt className="w-5 h-5" />}
               variant="success"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Total Profit"
+              value={formatCurrency(stats?.totalProfit, currentBranch?.currency)}
+              icon={<TrendingUp className="w-5 h-5" />}
+              variant="success"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Total Loss"
+              value={formatCurrency(stats?.totalLoss, currentBranch?.currency)}
+              icon={<TrendingDown className="w-5 h-5" />}
+              variant={(stats?.totalLoss ?? 0) > 0 ? "destructive" : "default"}
             />
           )}
           {canViewFinancials && (
