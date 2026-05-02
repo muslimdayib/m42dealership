@@ -27,6 +27,9 @@ import Settings from "./pages/Settings";
 import Installments from "./pages/Installments";
 import InstallmentDetail from "./pages/InstallmentDetail";
 import Invoices from "./pages/Invoices";
+import Auctions from "./pages/Auctions";
+import AuctionSources from "./pages/AuctionSources";
+import AuctionDetail from "./pages/AuctionDetail";
 import PublicShowroom from "./pages/PublicShowroom";
 import PublicCarDetail from "./pages/PublicCarDetail";
 import Contact from "./pages/Contact";
@@ -88,6 +91,9 @@ const App = () => (
             <Route path="/admin/installments" element={<RoleGuard allow={["admin", "manager"]}><Installments /></RoleGuard>} />
             <Route path="/admin/installments/:id" element={<RoleGuard allow={["admin", "manager"]}><InstallmentDetail /></RoleGuard>} />
             <Route path="/admin/invoices" element={<RoleGuard allow={["admin", "manager"]}><Invoices /></RoleGuard>} />
+            <Route path="/admin/auctions" element={<RoleGuard allow={["admin", "manager"]}><Auctions /></RoleGuard>} />
+            <Route path="/admin/auctions/:id" element={<RoleGuard allow={["admin", "manager"]}><AuctionDetail /></RoleGuard>} />
+            <Route path="/admin/auction-sources" element={<RoleGuard allow={["admin", "manager"]}><AuctionSources /></RoleGuard>} />
             <Route path="/users" element={<Navigate to="/admin/users" replace />} />
 
             <Route path="*" element={<NotFound />} />
