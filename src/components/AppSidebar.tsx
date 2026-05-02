@@ -25,8 +25,10 @@ const items: NavItem[] = [
   { title: "Customers", url: "/admin/customers", icon: Users, allow: ["admin", "manager", "staff"] },
   { title: "Sales", url: "/admin/sales", icon: DollarSign, allow: ["admin", "manager", "staff"] },
   { title: "Appointments", url: "/admin/appointments", icon: Calendar, allow: ["admin", "manager", "staff"] },
-  { title: "Expenses", url: "/admin/expenses", icon: Receipt, allow: ["admin", "manager"] },
+  { title: "Expenses (Cars)", url: "/admin/expenses", icon: Receipt, allow: ["admin", "manager"] },
+  { title: "Business Expenses", url: "/admin/business-expenses", icon: Building2, allow: ["admin", "manager"] },
   { title: "Repairs", url: "/admin/repairs", icon: Wrench, allow: ["admin", "manager"] },
+  { title: "Reports", url: "/admin/reports", icon: BarChart3, allow: ["admin", "manager"] },
   { title: "Documents", url: "/admin/documents", icon: FileText, allow: ["admin", "manager"] },
 ];
 
