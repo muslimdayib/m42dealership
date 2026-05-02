@@ -28,6 +28,8 @@ import Installments from "./pages/Installments";
 import InstallmentDetail from "./pages/InstallmentDetail";
 import Invoices from "./pages/Invoices";
 import Auctions from "./pages/Auctions";
+import Employees from "./pages/Employees";
+import EmployeeDetail from "./pages/EmployeeDetail";
 import AuctionSources from "./pages/AuctionSources";
 import AuctionDetail from "./pages/AuctionDetail";
 import PublicShowroom from "./pages/PublicShowroom";
