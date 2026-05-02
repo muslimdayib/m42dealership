@@ -22,7 +22,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
 
   if (authLoading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +40,7 @@ export default function Auth() {
       toast.error(error.message);
     } else {
       toast.success("Welcome back");
-      navigate("/");
+      navigate("/dashboard");
     }
   }
 
@@ -53,7 +53,7 @@ export default function Auth() {
       return;
     }
     if (result.redirected) return;
-    navigate("/");
+    navigate("/dashboard");
   }
 
   return (

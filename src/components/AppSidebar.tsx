@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut } from "lucide-react";
+import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -15,25 +15,34 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, AppRole } from "@/hooks/useAuth";
 
-const items = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Inventory", url: "/inventory", icon: Car },
-  { title: "Customers", url: "/customers", icon: Users },
-  { title: "Sales", url: "/sales", icon: DollarSign },
-  { title: "Expenses", url: "/expenses", icon: Receipt },
-  { title: "Repairs", url: "/repairs", icon: Wrench },
+interface NavItem { title: string; url: string; icon: any; allow: AppRole[] }
+
+const items: NavItem[] = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, allow: ["admin", "manager", "staff"] },
+  { title: "Inventory", url: "/inventory", icon: Car, allow: ["admin", "manager", "staff"] },
+  { title: "Customers", url: "/customers", icon: Users, allow: ["admin", "manager", "staff"] },
+  { title: "Sales", url: "/sales", icon: DollarSign, allow: ["admin", "manager", "staff"] },
+  { title: "Appointments", url: "/appointments", icon: Calendar, allow: ["admin", "manager", "staff"] },
+  { title: "Expenses", url: "/expenses", icon: Receipt, allow: ["admin", "manager"] },
+  { title: "Repairs", url: "/repairs", icon: Wrench, allow: ["admin", "manager"] },
+];
+
+const adminItems: NavItem[] = [
+  { title: "Users & Roles", url: "/users", icon: ShieldCheck, allow: ["admin"] },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, roles, isAdmin } = useAuth();
 
   const isActive = (path: string) =>
-    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
+    path === "/dashboard" ? location.pathname === "/dashboard" : location.pathname.startsWith(path);
+
+  const visible = items.filter((it) => roles.some((r) => it.allow.includes(r)));
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -56,10 +65,10 @@ export function AppSidebar() {
           <SidebarGroupLabel>Operations</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {visible.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                    <NavLink to={item.url} end={item.url === "/"}>
+                    <NavLink to={item.url} end={item.url === "/dashboard"}>
                       <item.icon className="w-4 h-4" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
@@ -69,12 +78,50 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild isActive={isActive(item.url)}>
+                      <NavLink to={item.url}>
+                        <item.icon className="w-4 h-4" />
+                        {!collapsed && <span>{item.title}</span>}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <NavLink to="/showroom" target="_blank">
+                    <Globe className="w-4 h-4" />
+                    {!collapsed && <span>Public Showroom</span>}
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-sidebar-border">
         {!collapsed && user && (
           <div className="px-2 py-1.5 mb-2">
             <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
+              {roles.length ? roles.join(" · ") : "no role"}
+            </p>
           </div>
         )}
         <Button

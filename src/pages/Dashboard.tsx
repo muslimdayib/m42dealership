@@ -8,6 +8,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { Car, DollarSign, TrendingUp, Receipt, AlertTriangle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 interface DashStats {
   totalCars: number;
@@ -21,6 +22,7 @@ interface DashStats {
 
 export default function Dashboard() {
   const { currentBranch } = useBranch();
+  const { canViewFinancials } = useAuth();
   const [stats, setStats] = useState<DashStats | null>(null);
   const [recentSales, setRecentSales] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,25 +80,31 @@ export default function Dashboard() {
             icon={<Car className="w-5 h-5" />}
             trend={stats ? `${stats.available} available · ${stats.reserved} reserved · ${stats.sold} sold` : undefined}
           />
-          <StatCard
-            label="Revenue"
-            value={formatCurrency(stats?.totalRevenue, currentBranch?.currency)}
-            icon={<DollarSign className="w-5 h-5" />}
-            variant="success"
-          />
-          <StatCard
-            label="Total Expenses"
-            value={formatCurrency(stats?.totalExpenses, currentBranch?.currency)}
-            icon={<Receipt className="w-5 h-5" />}
-            variant="warning"
-          />
-          <StatCard
-            label="Net Profit"
-            value={formatCurrency(stats?.netProfit, currentBranch?.currency)}
-            icon={<TrendingUp className="w-5 h-5" />}
-            variant={profitVariant}
-            trend={(stats?.netProfit ?? 0) < 0 ? "Loss" : "After all costs"}
-          />
+          {canViewFinancials && (
+            <StatCard
+              label="Revenue"
+              value={formatCurrency(stats?.totalRevenue, currentBranch?.currency)}
+              icon={<DollarSign className="w-5 h-5" />}
+              variant="success"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Total Expenses"
+              value={formatCurrency(stats?.totalExpenses, currentBranch?.currency)}
+              icon={<Receipt className="w-5 h-5" />}
+              variant="warning"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Net Profit"
+              value={formatCurrency(stats?.netProfit, currentBranch?.currency)}
+              icon={<TrendingUp className="w-5 h-5" />}
+              variant={profitVariant}
+              trend={(stats?.netProfit ?? 0) < 0 ? "Loss" : "After all costs"}
+            />
+          )}
         </div>
 
         <Card className="p-6 bg-card shadow-card">
@@ -133,7 +141,7 @@ export default function Dashboard() {
           )}
         </Card>
 
-        {(stats?.netProfit ?? 0) < 0 && (
+        {canViewFinancials && (stats?.netProfit ?? 0) < 0 && (
           <Card className="p-4 border-destructive/40 bg-destructive/10 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
             <div>

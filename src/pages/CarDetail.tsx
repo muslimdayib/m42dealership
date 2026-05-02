@@ -11,10 +11,12 @@ import { ArrowLeft, Car as CarIcon, AlertTriangle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { CarExpensesPanel } from "@/components/CarExpensesPanel";
 import { CarRepairsPanel } from "@/components/CarRepairsPanel";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function CarDetail() {
   const { id } = useParams<{ id: string }>();
   const { currentBranch } = useBranch();
+  const { canViewFinancials, canManage } = useAuth();
   const [car, setCar] = useState<any>(null);
   const [images, setImages] = useState<any[]>([]);
   const [expenseTotal, setExpenseTotal] = useState(0);
@@ -71,25 +73,31 @@ export default function CarDetail() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Card className="p-4">
-                <p className="text-xs text-muted-foreground">Purchase Price</p>
-                <p className="font-display text-xl font-bold">{formatCurrency(car.purchase_price, currency)}</p>
-              </Card>
+              {canViewFinancials && (
+                <Card className="p-4">
+                  <p className="text-xs text-muted-foreground">Purchase Price</p>
+                  <p className="font-display text-xl font-bold">{formatCurrency(car.purchase_price, currency)}</p>
+                </Card>
+              )}
               <Card className="p-4">
                 <p className="text-xs text-muted-foreground">Listed Price</p>
                 <p className="font-display text-xl font-bold text-primary">{formatCurrency(car.selling_price, currency)}</p>
               </Card>
-              <Card className="p-4">
-                <p className="text-xs text-muted-foreground">Total Expenses</p>
-                <p className="font-display text-xl font-bold text-warning">{formatCurrency(expenseTotal, currency)}</p>
-              </Card>
-              <Card className="p-4">
-                <p className="text-xs text-muted-foreground">Total Investment</p>
-                <p className="font-display text-xl font-bold">{formatCurrency(totalInvestment, currency)}</p>
-              </Card>
+              {canViewFinancials && (
+                <Card className="p-4">
+                  <p className="text-xs text-muted-foreground">Total Expenses</p>
+                  <p className="font-display text-xl font-bold text-warning">{formatCurrency(expenseTotal, currency)}</p>
+                </Card>
+              )}
+              {canViewFinancials && (
+                <Card className="p-4">
+                  <p className="text-xs text-muted-foreground">Total Investment</p>
+                  <p className="font-display text-xl font-bold">{formatCurrency(totalInvestment, currency)}</p>
+                </Card>
+              )}
             </div>
 
-            {car.selling_price && (
+            {canViewFinancials && car.selling_price && (
               <Card className={`p-4 ${projectedProfit >= 0 ? "border-success/40 bg-success/10" : "border-destructive/40 bg-destructive/10"}`}>
                 <p className="text-xs text-muted-foreground">Projected profit</p>
                 <p className={`font-display text-2xl font-bold ${projectedProfit >= 0 ? "text-success" : "text-destructive"}`}>
@@ -100,6 +108,13 @@ export default function CarDetail() {
                     <AlertTriangle className="w-4 h-4" /> Margin is very thin compared to investment
                   </div>
                 )}
+              </Card>
+            )}
+
+            {canViewFinancials && car.internal_notes && (
+              <Card className="p-4 border-warning/40 bg-warning/5">
+                <p className="text-xs uppercase tracking-wide text-warning mb-1">Internal notes (admin only)</p>
+                <p className="text-sm whitespace-pre-wrap">{car.internal_notes}</p>
               </Card>
             )}
 
@@ -114,18 +129,20 @@ export default function CarDetail() {
           </div>
         </div>
 
-        <Tabs defaultValue="expenses">
-          <TabsList>
-            <TabsTrigger value="expenses">Expenses</TabsTrigger>
-            <TabsTrigger value="repairs">Repairs</TabsTrigger>
-          </TabsList>
-          <TabsContent value="expenses" className="mt-4">
-            <CarExpensesPanel carId={car.id} currency={currency} onChange={load} />
-          </TabsContent>
-          <TabsContent value="repairs" className="mt-4">
-            <CarRepairsPanel carId={car.id} currency={currency} />
-          </TabsContent>
-        </Tabs>
+        {canManage && (
+          <Tabs defaultValue="expenses">
+            <TabsList>
+              <TabsTrigger value="expenses">Expenses</TabsTrigger>
+              <TabsTrigger value="repairs">Repairs</TabsTrigger>
+            </TabsList>
+            <TabsContent value="expenses" className="mt-4">
+              <CarExpensesPanel carId={car.id} currency={currency} onChange={load} />
+            </TabsContent>
+            <TabsContent value="repairs" className="mt-4">
+              <CarRepairsPanel carId={car.id} currency={currency} />
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
     </AppLayout>
   );
