@@ -95,6 +95,98 @@ export type Database = {
         }
         Relationships: []
       }
+      business_expense_categories: {
+        Row: {
+          created_at: string
+          group_name: string
+          id: string
+          is_default: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          group_name?: string
+          id?: string
+          is_default?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          group_name?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      business_expenses: {
+        Row: {
+          amount: number
+          branch_id: string | null
+          category_id: string | null
+          code: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          expense_date: string
+          id: string
+          is_recurring: boolean
+          next_due_date: string | null
+          payment_method: string
+          receipt_path: string | null
+          receipt_url: string | null
+          recurring_frequency: string | null
+          sub_category: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          branch_id?: string | null
+          category_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          is_recurring?: boolean
+          next_due_date?: string | null
+          payment_method?: string
+          receipt_path?: string | null
+          receipt_url?: string | null
+          recurring_frequency?: string | null
+          sub_category?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string | null
+          category_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          is_recurring?: boolean
+          next_due_date?: string | null
+          payment_method?: string
+          receipt_path?: string | null
+          receipt_url?: string | null
+          recurring_frequency?: string | null
+          sub_category?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "business_expense_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_settings: {
         Row: {
           address: string | null
@@ -526,39 +618,60 @@ export type Database = {
       repairs: {
         Row: {
           car_id: string
+          category: string | null
+          code: string | null
           created_at: string
           created_by: string | null
           id: string
+          images: Json
           issue_description: string
           labor_cost: number
+          mechanic_name: string | null
+          notes: string | null
           parts_cost: number
           parts_used: string | null
           repair_date: string
+          status: string
           total_cost: number | null
+          updated_at: string
         }
         Insert: {
           car_id: string
+          category?: string | null
+          code?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
+          images?: Json
           issue_description: string
           labor_cost?: number
+          mechanic_name?: string | null
+          notes?: string | null
           parts_cost?: number
           parts_used?: string | null
           repair_date?: string
+          status?: string
           total_cost?: number | null
+          updated_at?: string
         }
         Update: {
           car_id?: string
+          category?: string | null
+          code?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
+          images?: Json
           issue_description?: string
           labor_cost?: number
+          mechanic_name?: string | null
+          notes?: string | null
           parts_cost?: number
           parts_used?: string | null
           repair_date?: string
+          status?: string
           total_cost?: number | null
+          updated_at?: string
         }
         Relationships: [
           {

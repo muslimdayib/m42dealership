@@ -78,7 +78,7 @@ export default function Expenses() {
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-secondary/30">
                     <td className="p-3 text-sm">{formatDate(r.expense_date)}</td>
-                    <td className="p-3"><Link to={`/inventory/${r.cars.id}`} className="hover:text-primary">{r.cars.year} {r.cars.make} {r.cars.model}</Link></td>
+                    <td className="p-3"><Link to={`/admin/inventory/${r.cars.id}`} className="hover:text-primary">{r.cars.year} {r.cars.make} {r.cars.model}</Link></td>
                     <td className="p-3"><Badge variant="secondary">{r.expense_categories?.name ?? "—"}</Badge></td>
                     <td className="p-3 text-sm text-muted-foreground">{r.description ?? "—"}</td>
                     <td className="p-3 text-right font-mono font-semibold">{formatCurrency(r.amount, currentBranch?.currency)}</td>

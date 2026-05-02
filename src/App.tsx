@@ -16,6 +16,9 @@ import Sales from "./pages/Sales";
 import SaleDetail from "./pages/SaleDetail";
 import Expenses from "./pages/Expenses";
 import Repairs from "./pages/Repairs";
+import RepairDetail from "./pages/RepairDetail";
+import BusinessExpenses from "./pages/BusinessExpenses";
+import Reports from "./pages/Reports";
 import Appointments from "./pages/Appointments";
 import Users from "./pages/Users";
 import Documents from "./pages/Documents";
@@ -68,6 +71,9 @@ const App = () => (
             <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/inventory" element={<Navigate to="/admin/inventory" replace />} />
             <Route path="/inventory/:id" element={<Navigate to="/admin/inventory" replace />} />
+            <Route path="/admin/repairs/:id" element={<RoleGuard allow={["admin", "manager"]}><RepairDetail /></RoleGuard>} />
+            <Route path="/admin/business-expenses" element={<RoleGuard allow={["admin", "manager"]}><BusinessExpenses /></RoleGuard>} />
+            <Route path="/admin/reports" element={<RoleGuard allow={["admin", "manager"]}><Reports /></RoleGuard>} />
             <Route path="/customers" element={<Navigate to="/admin/customers" replace />} />
             <Route path="/sales" element={<Navigate to="/admin/sales" replace />} />
             <Route path="/appointments" element={<Navigate to="/admin/appointments" replace />} />
