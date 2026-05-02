@@ -14,7 +14,7 @@ import Customers from "./pages/Customers";
 import CustomerDetail from "./pages/CustomerDetail";
 import Sales from "./pages/Sales";
 import SaleDetail from "./pages/SaleDetail";
-import Expenses from "./pages/Expenses";
+// Car Expenses page removed — costs now flow through Repairs/Auction/Tasks
 import Repairs from "./pages/Repairs";
 import RepairDetail from "./pages/RepairDetail";
 import BusinessExpenses from "./pages/BusinessExpenses";
@@ -63,7 +63,7 @@ const App = () => (
             <Route path="/admin/appointments" element={<ProtectedRoute><Appointments /></ProtectedRoute>} />
 
             {/* Manager + Admin only */}
-            <Route path="/admin/expenses" element={<RoleGuard allow={["admin", "manager"]}><Expenses /></RoleGuard>} />
+            <Route path="/admin/expenses" element={<Navigate to="/admin/business-expenses" replace />} />
             <Route path="/admin/repairs" element={<RoleGuard allow={["admin", "manager"]}><Repairs /></RoleGuard>} />
             <Route path="/admin/documents" element={<RoleGuard allow={["admin", "manager"]}><Documents /></RoleGuard>} />
 
@@ -82,7 +82,7 @@ const App = () => (
             <Route path="/customers" element={<Navigate to="/admin/customers" replace />} />
             <Route path="/sales" element={<Navigate to="/admin/sales" replace />} />
             <Route path="/appointments" element={<Navigate to="/admin/appointments" replace />} />
-            <Route path="/expenses" element={<Navigate to="/admin/expenses" replace />} />
+            <Route path="/expenses" element={<Navigate to="/admin/business-expenses" replace />} />
             <Route path="/repairs" element={<Navigate to="/admin/repairs" replace />} />
             <Route path="/documents" element={<Navigate to="/admin/documents" replace />} />
             <Route path="/admin/installments" element={<RoleGuard allow={["admin", "manager"]}><Installments /></RoleGuard>} />

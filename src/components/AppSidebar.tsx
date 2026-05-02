@@ -27,7 +27,6 @@ const items: NavItem[] = [
   { title: "Installments", url: "/admin/installments", icon: CreditCard, allow: ["admin", "manager"] },
   { title: "Invoices", url: "/admin/invoices", icon: FileText, allow: ["admin", "manager"] },
   { title: "Appointments", url: "/admin/appointments", icon: Calendar, allow: ["admin", "manager", "staff"] },
-  { title: "Expenses (Cars)", url: "/admin/expenses", icon: Receipt, allow: ["admin", "manager"] },
   { title: "Business Expenses", url: "/admin/business-expenses", icon: Building2, allow: ["admin", "manager"] },
   { title: "Repairs", url: "/admin/repairs", icon: Wrench, allow: ["admin", "manager"] },
   { title: "Reports", url: "/admin/reports", icon: BarChart3, allow: ["admin", "manager"] },

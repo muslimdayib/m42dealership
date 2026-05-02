@@ -52,6 +52,8 @@ export default function Sales() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [showCancelled, setShowCancelled] = useState(false);
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
   const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
   const [installmentSale, setInstallmentSale] = useState<any | null>(null);
@@ -64,7 +66,7 @@ export default function Sales() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id]);
+  useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id, showCancelled]);
 
   async function load() {
     if (!currentBranch) return;
@@ -73,6 +75,7 @@ export default function Sales() {
         .from("sales")
         .select("*, cars(id, code, make, model, year, purchase_price), customers(id, full_name, code)")
         .eq("branch_id", currentBranch.id)
+        .eq("status", showCancelled ? "cancelled" : "active")
         .order("sale_date", { ascending: false }),
       supabase
         .from("cars")
@@ -233,10 +236,17 @@ export default function Sales() {
 
   async function confirmDelete() {
     if (!toDelete) return;
-    const { error } = await supabase.from("sales").delete().eq("id", toDelete.id);
+    if (!cancelReason.trim()) return toast.error("Cancellation reason is required");
+    const { error } = await supabase.from("sales").update({
+      status: "cancelled",
+      cancellation_reason: cancelReason.trim(),
+      cancelled_at: new Date().toISOString(),
+      cancelled_by: user?.id ?? null,
+    } as any).eq("id", toDelete.id);
     if (error) return toast.error(error.message);
-    toast.success("Sale cancelled — car returned to inventory");
+    toast.success("Sale cancelled — car returned, invoice voided");
     setToDelete(null);
+    setCancelReason("");
     load();
   }
 
@@ -253,12 +263,17 @@ export default function Sales() {
             <h2 className="font-display text-2xl font-bold">Sales</h2>
             <p className="text-sm text-muted-foreground">Record, track, and analyze every sale.</p>
           </div>
-          <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Record Sale</Button>
+          <div className="flex gap-2">
+            <Button variant={showCancelled ? "outline" : "secondary"} onClick={() => setShowCancelled(!showCancelled)}>
+              {showCancelled ? "View Active" : "Cancellation Log"}
+            </Button>
+            <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Record Sale</Button>
+          </div>
         </div>
 
         {/* Summary cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Sales" value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard label={showCancelled ? "Cancelled" : "Total Sales"} value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Revenue" value={formatCurrency(summary.revenue, cur)} icon={<Receipt className="w-5 h-5" />} variant="success" />
           <StatCard label="Total Profit" value={formatCurrency(summary.profit, cur)} icon={<TrendingUp className="w-5 h-5" />} variant="success" />
           <StatCard label="Total Loss" value={formatCurrency(summary.loss, cur)} icon={<TrendingDown className="w-5 h-5" />} variant={summary.loss > 0 ? "destructive" : "default"} />
@@ -331,22 +346,31 @@ export default function Sales() {
                       <TableCell className={`text-right font-mono ${profit >= 0 ? "text-success" : "text-destructive"}`}>
                         {formatCurrency(profit, cur)}
                       </TableCell>
-                      <TableCell><Badge variant="secondary" className="capitalize">{s.payment_method}</Badge></TableCell>
-                      <TableCell className="text-sm">{formatDate(s.sale_date)}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="capitalize">{s.payment_method}</Badge>
+                        {showCancelled && s.cancellation_reason && (
+                          <div className="text-xs text-muted-foreground mt-1 max-w-[200px] truncate" title={s.cancellation_reason}>
+                            Reason: {s.cancellation_reason}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">{formatDate(showCancelled ? s.cancelled_at ?? s.sale_date : s.sale_date)}</TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
                           <Button size="icon" variant="ghost" title="View" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
-                            <FileText className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
-                            <Pencil className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          {!showCancelled && <>
+                            <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
+                              <FileText className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </>}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -449,15 +473,24 @@ export default function Sales() {
       </Dialog>
 
       {/* Delete confirm */}
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => { if (!o) { setToDelete(null); setCancelReason(""); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this sale?</AlertDialogTitle>
+            <AlertDialogTitle>Cancel sale {toDelete?.code}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete <span className="font-mono">{toDelete?.code}</span> and return the car to <strong>Available</strong>.
-              The customer's purchase count will update automatically.
+              Car returns to <strong>Available</strong>, invoice marked <strong>VOID</strong>, and any installment plan is cancelled.
+              The cancelled sale stays in the Cancellation Log.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label>Cancellation reason *</Label>
+            <Textarea
+              rows={3}
+              placeholder="e.g. Customer changed mind, payment failed, vehicle issue…"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+            />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep sale</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
