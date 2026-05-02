@@ -295,13 +295,16 @@ export default function Sales() {
                       <TableCell className="text-sm">{formatDate(s.sale_date)}</TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => navigate(`/admin/sales/${s.id}`)}>
+                          <Button size="icon" variant="ghost" title="View" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => openEdit(s)}>
+                          <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
+                            <FileText className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
                             <Pencil className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => setToDelete(s)}>
+                          <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
                             <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
                         </div>
