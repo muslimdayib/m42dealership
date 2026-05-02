@@ -19,6 +19,7 @@ import Repairs from "./pages/Repairs";
 import RepairDetail from "./pages/RepairDetail";
 import BusinessExpenses from "./pages/BusinessExpenses";
 import Reports from "./pages/Reports";
+import Budgets from "./pages/Budgets";
 import Appointments from "./pages/Appointments";
 import Users from "./pages/Users";
 import Documents from "./pages/Documents";
@@ -74,6 +75,7 @@ const App = () => (
             <Route path="/admin/repairs/:id" element={<RoleGuard allow={["admin", "manager"]}><RepairDetail /></RoleGuard>} />
             <Route path="/admin/business-expenses" element={<RoleGuard allow={["admin", "manager"]}><BusinessExpenses /></RoleGuard>} />
             <Route path="/admin/reports" element={<RoleGuard allow={["admin", "manager"]}><Reports /></RoleGuard>} />
+            <Route path="/admin/budgets" element={<RoleGuard allow={["admin", "manager"]}><Budgets /></RoleGuard>} />
             <Route path="/customers" element={<Navigate to="/admin/customers" replace />} />
             <Route path="/sales" element={<Navigate to="/admin/sales" replace />} />
             <Route path="/appointments" element={<Navigate to="/admin/appointments" replace />} />

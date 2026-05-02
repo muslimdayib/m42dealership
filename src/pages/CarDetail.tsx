@@ -15,6 +15,7 @@ import { ArrowLeft, Car as CarIcon, AlertTriangle, Pencil, Trash2, Star, X } fro
 import { formatCurrency, formatDate } from "@/lib/format";
 import { CarExpensesPanel } from "@/components/CarExpensesPanel";
 import { CarRepairsPanel } from "@/components/CarRepairsPanel";
+import { CarDocumentsPanel } from "@/components/CarDocumentsPanel";
 import { CarFormDialog } from "@/components/CarFormDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -233,12 +234,16 @@ export default function CarDetail() {
             <TabsList>
               <TabsTrigger value="expenses">Expenses</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
+              <TabsTrigger value="documents">Documents</TabsTrigger>
             </TabsList>
             <TabsContent value="expenses" className="mt-4">
               <CarExpensesPanel carId={car.id} currency={currency} onChange={load} />
             </TabsContent>
             <TabsContent value="repairs" className="mt-4">
               <CarRepairsPanel carId={car.id} currency={currency} />
+            </TabsContent>
+            <TabsContent value="documents" className="mt-4">
+              <CarDocumentsPanel carId={car.id} />
             </TabsContent>
           </Tabs>
         )}

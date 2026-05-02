@@ -95,6 +95,53 @@ export type Database = {
         }
         Relationships: []
       }
+      budgets: {
+        Row: {
+          amount: number
+          branch_id: string | null
+          category_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          period: string
+          period_start: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          branch_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          period: string
+          period_start: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          period?: string
+          period_start?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budgets_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "business_expense_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_expense_categories: {
         Row: {
           created_at: string
@@ -460,47 +507,100 @@ export type Database = {
           },
         ]
       }
+      document_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_default: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
+          admin_only: boolean
           branch_id: string | null
           car_id: string | null
           category: string
+          category_id: string | null
+          code: string | null
           created_at: string
           customer_id: string | null
+          description: string | null
+          expiry_date: string | null
           id: string
+          issue_date: string | null
+          issuing_authority: string | null
           mime_type: string | null
           name: string
           size_bytes: number | null
           storage_path: string
+          tags: string[]
           uploaded_by: string | null
         }
         Insert: {
+          admin_only?: boolean
           branch_id?: string | null
           car_id?: string | null
           category?: string
+          category_id?: string | null
+          code?: string | null
           created_at?: string
           customer_id?: string | null
+          description?: string | null
+          expiry_date?: string | null
           id?: string
+          issue_date?: string | null
+          issuing_authority?: string | null
           mime_type?: string | null
           name: string
           size_bytes?: number | null
           storage_path: string
+          tags?: string[]
           uploaded_by?: string | null
         }
         Update: {
+          admin_only?: boolean
           branch_id?: string | null
           car_id?: string | null
           category?: string
+          category_id?: string | null
+          code?: string | null
           created_at?: string
           customer_id?: string | null
+          description?: string | null
+          expiry_date?: string | null
           id?: string
+          issue_date?: string | null
+          issuing_authority?: string | null
           mime_type?: string | null
           name?: string
           size_bytes?: number | null
           storage_path?: string
+          tags?: string[]
           uploaded_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "documents_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "document_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       expense_categories: {
         Row: {
