@@ -71,6 +71,198 @@ export type Database = {
           },
         ]
       }
+      auction_purchases: {
+        Row: {
+          arrival_condition: string | null
+          auction_date: string | null
+          branch_id: string | null
+          buyer_premium: number
+          car_id: string | null
+          code: string | null
+          container_number: string | null
+          created_at: string
+          created_by: string | null
+          current_stage: string
+          customs_agent: string | null
+          customs_clearance_date: string | null
+          customs_fees: number
+          delivered_date: string | null
+          delivery_cost: number
+          estimated_arrival: string | null
+          gate_fee: number
+          id: string
+          insurance_cost: number
+          lot_number: string | null
+          notes: string | null
+          other_fees: number
+          payment_date: string | null
+          payment_method: string | null
+          payment_proof_path: string | null
+          payment_status: string
+          pickup_date: string | null
+          port_arrival_date: string | null
+          port_fees: number
+          port_name: string | null
+          shipping_company: string | null
+          shipping_cost: number
+          source_id: string | null
+          title_received_date: string | null
+          tracking_number: string | null
+          transport_company: string | null
+          transport_cost: number
+          updated_at: string
+          winning_bid: number
+        }
+        Insert: {
+          arrival_condition?: string | null
+          auction_date?: string | null
+          branch_id?: string | null
+          buyer_premium?: number
+          car_id?: string | null
+          code?: string | null
+          container_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_stage?: string
+          customs_agent?: string | null
+          customs_clearance_date?: string | null
+          customs_fees?: number
+          delivered_date?: string | null
+          delivery_cost?: number
+          estimated_arrival?: string | null
+          gate_fee?: number
+          id?: string
+          insurance_cost?: number
+          lot_number?: string | null
+          notes?: string | null
+          other_fees?: number
+          payment_date?: string | null
+          payment_method?: string | null
+          payment_proof_path?: string | null
+          payment_status?: string
+          pickup_date?: string | null
+          port_arrival_date?: string | null
+          port_fees?: number
+          port_name?: string | null
+          shipping_company?: string | null
+          shipping_cost?: number
+          source_id?: string | null
+          title_received_date?: string | null
+          tracking_number?: string | null
+          transport_company?: string | null
+          transport_cost?: number
+          updated_at?: string
+          winning_bid?: number
+        }
+        Update: {
+          arrival_condition?: string | null
+          auction_date?: string | null
+          branch_id?: string | null
+          buyer_premium?: number
+          car_id?: string | null
+          code?: string | null
+          container_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_stage?: string
+          customs_agent?: string | null
+          customs_clearance_date?: string | null
+          customs_fees?: number
+          delivered_date?: string | null
+          delivery_cost?: number
+          estimated_arrival?: string | null
+          gate_fee?: number
+          id?: string
+          insurance_cost?: number
+          lot_number?: string | null
+          notes?: string | null
+          other_fees?: number
+          payment_date?: string | null
+          payment_method?: string | null
+          payment_proof_path?: string | null
+          payment_status?: string
+          pickup_date?: string | null
+          port_arrival_date?: string | null
+          port_fees?: number
+          port_name?: string | null
+          shipping_company?: string | null
+          shipping_cost?: number
+          source_id?: string | null
+          title_received_date?: string | null
+          tracking_number?: string | null
+          transport_company?: string | null
+          transport_cost?: number
+          updated_at?: string
+          winning_bid?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_purchases_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_purchases_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "auction_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      auction_sources: {
+        Row: {
+          account_number: string | null
+          code: string | null
+          contact_email: string | null
+          contact_person: string | null
+          contact_phone: string | null
+          country: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          rating: number | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          account_number?: string | null
+          code?: string | null
+          contact_email?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          rating?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          code?: string | null
+          contact_email?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          rating?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       branches: {
         Row: {
           country: string
