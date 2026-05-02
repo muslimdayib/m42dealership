@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
 import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt, FileText } from "lucide-react";
 import { ReceiptDialog } from "@/components/ReceiptDialog";
+import { InstallmentSetupDialog } from "@/components/InstallmentSetupDialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { StatCard } from "@/components/StatCard";
