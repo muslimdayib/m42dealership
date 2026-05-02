@@ -278,6 +278,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          branch_id: string | null
           created_at: string
           default_branch_id: string | null
           email: string | null
@@ -287,6 +288,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          branch_id?: string | null
           created_at?: string
           default_branch_id?: string | null
           email?: string | null
@@ -296,6 +298,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          branch_id?: string | null
           created_at?: string
           default_branch_id?: string | null
           email?: string | null
@@ -304,6 +307,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_default_branch_id_fkey"
             columns: ["default_branch_id"]
@@ -453,6 +463,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      car_branch_id: { Args: { _car_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -460,6 +471,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_branch_id: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "admin" | "staff"
