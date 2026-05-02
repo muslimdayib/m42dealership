@@ -184,7 +184,7 @@ export default function Inventory() {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button asChild size="icon" variant="ghost" title="View">
-                            <Link to={`/inventory/${c.id}`}><Eye className="w-4 h-4" /></Link>
+                            <Link to={`/admin/inventory/${c.id}`}><Eye className="w-4 h-4" /></Link>
                           </Button>
                           {canManage && (
                             <>
