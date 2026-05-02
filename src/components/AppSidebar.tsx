@@ -121,7 +121,7 @@ export function AppSidebar() {
           <div className="px-2 py-1.5 mb-2">
             <p className="text-xs text-muted-foreground truncate">{user.email}</p>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
-              {roles.length ? roles.join(" · ") : "no role"}
+              Admin
             </p>
           </div>
         )}
