@@ -19,7 +19,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
-import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt } from "lucide-react";
+import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt, FileText } from "lucide-react";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { StatCard } from "@/components/StatCard";
@@ -50,6 +51,7 @@ export default function Sales() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
 
   // filters
