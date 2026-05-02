@@ -22,6 +22,7 @@ export default function CustomerDetail() {
   const [cars, setCars] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
