@@ -473,6 +473,14 @@ export default function Sales() {
         saleId={receiptSaleId}
         currency={cur}
       />
+
+      <InstallmentSetupDialog
+        open={!!installmentSale}
+        onOpenChange={(o) => !o && setInstallmentSale(null)}
+        sale={installmentSale}
+        currency={cur}
+        onCreated={load}
+      />
     </AppLayout>
   );
 }
