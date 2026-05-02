@@ -56,7 +56,7 @@ export default function CarDetail() {
     setDeleting(false);
     if (error) return toast.error(error.message);
     toast.success("Vehicle deleted");
-    navigate("/inventory");
+    navigate("/admin/inventory");
   }
 
   async function deleteImage(img: any) {
