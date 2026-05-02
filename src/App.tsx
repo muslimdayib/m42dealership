@@ -13,6 +13,7 @@ import CarDetail from "./pages/CarDetail";
 import Customers from "./pages/Customers";
 import CustomerDetail from "./pages/CustomerDetail";
 import Sales from "./pages/Sales";
+import SaleDetail from "./pages/SaleDetail";
 import Expenses from "./pages/Expenses";
 import Repairs from "./pages/Repairs";
 import Appointments from "./pages/Appointments";
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/admin/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
             <Route path="/admin/customers/:id" element={<ProtectedRoute><CustomerDetail /></ProtectedRoute>} />
             <Route path="/admin/sales" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
+            <Route path="/admin/sales/:id" element={<ProtectedRoute><SaleDetail /></ProtectedRoute>} />
             <Route path="/admin/appointments" element={<ProtectedRoute><Appointments /></ProtectedRoute>} />
 
             {/* Manager + Admin only */}

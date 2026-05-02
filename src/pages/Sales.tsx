@@ -1,166 +1,426 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
-import { Plus, DollarSign } from "lucide-react";
+import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { StatCard } from "@/components/StatCard";
+
+type FormState = {
+  car_id: string;
+  customer_id: string;
+  selling_price: string;
+  discount: string;
+  payment_method: "cash" | "transfer" | "installment";
+  sale_date: string;
+  notes: string;
+};
+
+const emptyForm: FormState = {
+  car_id: "", customer_id: "", selling_price: "", discount: "0",
+  payment_method: "cash", sale_date: new Date().toISOString().slice(0, 10), notes: "",
+};
 
 export default function Sales() {
   const { user } = useAuth();
   const { currentBranch } = useBranch();
+  const navigate = useNavigate();
   const [sales, setSales] = useState<any[]>([]);
   const [cars, setCars] = useState<any[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
+  const [expensesByCar, setExpensesByCar] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    car_id: "", customer_id: "", selling_price: "", discount: "0",
-    payment_method: "cash" as "cash" | "transfer" | "installment",
-    sale_date: new Date().toISOString().slice(0, 10), notes: "",
-  });
+  const [editing, setEditing] = useState<any | null>(null);
+  const [toDelete, setToDelete] = useState<any | null>(null);
+  const [form, setForm] = useState<FormState>(emptyForm);
+
+  // filters
+  const [search, setSearch] = useState("");
+  const [methodFilter, setMethodFilter] = useState<string>("all");
+  const [profitFilter, setProfitFilter] = useState<string>("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id]);
 
   async function load() {
     if (!currentBranch) return;
     const [s, c, cu] = await Promise.all([
-      supabase.from("sales").select("*, cars(make, model, year, purchase_price), customers(full_name)").eq("branch_id", currentBranch.id).order("sale_date", { ascending: false }),
-      supabase.from("cars").select("id, make, model, year, selling_price, purchase_price").eq("branch_id", currentBranch.id).neq("status", "sold").order("created_at", { ascending: false }),
-      supabase.from("customers").select("id, full_name").order("full_name"),
+      supabase
+        .from("sales")
+        .select("*, cars(id, code, make, model, year, purchase_price), customers(id, full_name, code)")
+        .eq("branch_id", currentBranch.id)
+        .order("sale_date", { ascending: false }),
+      supabase
+        .from("cars")
+        .select("id, code, make, model, year, selling_price, purchase_price")
+        .eq("branch_id", currentBranch.id)
+        .neq("status", "sold")
+        .order("created_at", { ascending: false }),
+      supabase.from("customers").select("id, code, full_name").is("deleted_at", null).order("full_name"),
     ]);
-    setSales(s.data ?? []);
+    const salesData = s.data ?? [];
+    setSales(salesData);
     setCars(c.data ?? []);
     setCustomers(cu.data ?? []);
+
+    const carIds = Array.from(new Set(salesData.map((x: any) => x.car_id).filter(Boolean)));
+    if (carIds.length) {
+      const { data: ex } = await supabase.from("car_expenses").select("car_id, amount").in("car_id", carIds);
+      const map: Record<string, number> = {};
+      (ex ?? []).forEach((row: any) => {
+        map[row.car_id] = (map[row.car_id] ?? 0) + Number(row.amount ?? 0);
+      });
+      setExpensesByCar(map);
+    } else {
+      setExpensesByCar({});
+    }
+  }
+
+  function profitOf(sale: any) {
+    const purchase = Number(sale.cars?.purchase_price ?? 0);
+    const exp = expensesByCar[sale.car_id] ?? 0;
+    const final = Number(sale.final_price ?? sale.selling_price ?? 0);
+    return final - purchase - exp;
+  }
+
+  const filtered = useMemo(() => {
+    return sales.filter((s) => {
+      if (methodFilter !== "all" && s.payment_method !== methodFilter) return false;
+      if (fromDate && s.sale_date < fromDate) return false;
+      if (toDate && s.sale_date > toDate) return false;
+      if (profitFilter !== "all") {
+        const p = profitOf(s);
+        if (profitFilter === "profit" && p < 0) return false;
+        if (profitFilter === "loss" && p >= 0) return false;
+      }
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const car = s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model} ${s.cars.code ?? ""}`.toLowerCase() : "";
+        const cust = (s.customers?.full_name ?? "").toLowerCase();
+        const code = (s.code ?? "").toLowerCase();
+        if (!car.includes(q) && !cust.includes(q) && !code.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [sales, search, methodFilter, profitFilter, fromDate, toDate, expensesByCar]);
+
+  const summary = useMemo(() => {
+    let revenue = 0, profit = 0, loss = 0;
+    for (const s of sales) {
+      revenue += Number(s.final_price ?? s.selling_price ?? 0);
+      const p = profitOf(s);
+      if (p >= 0) profit += p; else loss += -p;
+    }
+    return { count: sales.length, revenue, profit, loss };
+  }, [sales, expensesByCar]);
+
+  function openCreate() {
+    setEditing(null);
+    setForm(emptyForm);
+    setOpen(true);
+  }
+
+  function openEdit(sale: any) {
+    setEditing(sale);
+    setForm({
+      car_id: sale.car_id,
+      customer_id: sale.customer_id ?? "",
+      selling_price: String(sale.selling_price ?? ""),
+      discount: String(sale.discount ?? "0"),
+      payment_method: sale.payment_method,
+      sale_date: sale.sale_date,
+      notes: sale.notes ?? "",
+    });
+    setOpen(true);
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentBranch || !form.car_id || !form.selling_price) return toast.error("Car and selling price are required");
-    const { error } = await supabase.from("sales").insert({
-      branch_id: currentBranch.id,
-      car_id: form.car_id,
-      customer_id: form.customer_id || null,
-      selling_price: Number(form.selling_price),
-      discount: Number(form.discount || 0),
-      payment_method: form.payment_method,
-      sale_date: form.sale_date,
-      notes: form.notes.trim() || null,
-      created_by: user?.id ?? null,
-    });
-    if (error) return toast.error(error.message);
-    toast.success("🎉 Sale recorded — car marked as sold");
+    if (!currentBranch) return;
+    if (!form.car_id || !form.selling_price) return toast.error("Car and selling price are required");
+
+    if (editing) {
+      const { error } = await supabase.from("sales").update({
+        selling_price: Number(form.selling_price),
+        discount: Number(form.discount || 0),
+        payment_method: form.payment_method,
+        sale_date: form.sale_date,
+        notes: form.notes.trim() || null,
+        customer_id: form.customer_id || null,
+      } as any).eq("id", editing.id);
+      if (error) return toast.error(error.message);
+      toast.success("Sale updated");
+    } else {
+      const { error } = await supabase.from("sales").insert({
+        branch_id: currentBranch.id,
+        car_id: form.car_id,
+        customer_id: form.customer_id || null,
+        selling_price: Number(form.selling_price),
+        discount: Number(form.discount || 0),
+        payment_method: form.payment_method,
+        sale_date: form.sale_date,
+        notes: form.notes.trim() || null,
+        created_by: user?.id ?? null,
+      });
+      if (error) return toast.error(error.message);
+      toast.success("🎉 Sale recorded — car marked as sold");
+    }
+
     setOpen(false);
-    setForm({ car_id: "", customer_id: "", selling_price: "", discount: "0", payment_method: "cash", sale_date: new Date().toISOString().slice(0, 10), notes: "" });
+    setEditing(null);
+    setForm(emptyForm);
     load();
   }
 
-  const totalRevenue = sales.reduce((s, x) => s + Number(x.final_price ?? 0), 0);
+  async function confirmDelete() {
+    if (!toDelete) return;
+    const { error } = await supabase.from("sales").delete().eq("id", toDelete.id);
+    if (error) return toast.error(error.message);
+    toast.success("Sale cancelled — car returned to inventory");
+    setToDelete(null);
+    load();
+  }
+
+  const selectedCar = cars.find((c) => c.id === form.car_id) ?? (editing ? { ...editing.cars } : null);
+  const purchasePrice = Number(selectedCar?.purchase_price ?? 0);
+  const finalPrice = Math.max(0, Number(form.selling_price || 0) - Number(form.discount || 0));
+  const cur = currentBranch?.currency;
 
   return (
     <AppLayout title="Sales">
       <div className="space-y-6 max-w-7xl">
         <div className="flex justify-between items-center">
           <div>
-            <p className="text-sm text-muted-foreground">Total revenue</p>
-            <p className="font-display text-3xl font-bold text-success">{formatCurrency(totalRevenue, currentBranch?.currency)}</p>
+            <h2 className="font-display text-2xl font-bold">Sales</h2>
+            <p className="text-sm text-muted-foreground">Record, track, and analyze every sale.</p>
           </div>
-          <Button variant="premium" onClick={() => setOpen(true)}><Plus className="w-4 h-4" /> Record Sale</Button>
+          <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Record Sale</Button>
         </div>
 
-        {sales.length === 0 ? (
+        {/* Summary cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Total Sales" value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard label="Revenue" value={formatCurrency(summary.revenue, cur)} icon={<Receipt className="w-5 h-5" />} variant="success" />
+          <StatCard label="Total Profit" value={formatCurrency(summary.profit, cur)} icon={<TrendingUp className="w-5 h-5" />} variant="success" />
+          <StatCard label="Total Loss" value={formatCurrency(summary.loss, cur)} icon={<TrendingDown className="w-5 h-5" />} variant={summary.loss > 0 ? "destructive" : "default"} />
+        </div>
+
+        {/* Filters */}
+        <Card className="p-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div className="md:col-span-2 relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search by customer, car or sale ID…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <Select value={methodFilter} onValueChange={setMethodFilter}>
+              <SelectTrigger><SelectValue placeholder="Payment" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All methods</SelectItem>
+                <SelectItem value="cash">Cash</SelectItem>
+                <SelectItem value="transfer">Transfer</SelectItem>
+                <SelectItem value="installment">Installment</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={profitFilter} onValueChange={setProfitFilter}>
+              <SelectTrigger><SelectValue placeholder="Result" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Profit & Loss</SelectItem>
+                <SelectItem value="profit">Profit only</SelectItem>
+                <SelectItem value="loss">Loss only</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex gap-2">
+              <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} placeholder="From" />
+              <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} placeholder="To" />
+            </div>
+          </div>
+        </Card>
+
+        {filtered.length === 0 ? (
           <Card className="p-12 text-center">
             <DollarSign className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No sales recorded for this branch yet.</p>
+            <p className="text-muted-foreground">No sales match your filters.</p>
           </Card>
         ) : (
           <Card className="overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-secondary/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="text-left p-3">Date</th>
-                  <th className="text-left p-3">Vehicle</th>
-                  <th className="text-left p-3">Customer</th>
-                  <th className="text-left p-3">Method</th>
-                  <th className="text-right p-3">Price</th>
-                  <th className="text-right p-3">Profit*</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {sales.map((s) => {
-                  const profit = Number(s.final_price ?? 0) - Number(s.cars?.purchase_price ?? 0);
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Sale ID</TableHead>
+                  <TableHead>Vehicle</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="text-right">Final Price</TableHead>
+                  <TableHead className="text-right">Net P/L</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((s) => {
+                  const profit = profitOf(s);
                   return (
-                    <tr key={s.id} className="hover:bg-secondary/30">
-                      <td className="p-3 text-sm">{formatDate(s.sale_date)}</td>
-                      <td className="p-3 font-medium">{s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model}` : "—"}</td>
-                      <td className="p-3 text-sm">{s.customers?.full_name ?? "Walk-in"}</td>
-                      <td className="p-3"><Badge variant="secondary" className="capitalize">{s.payment_method}</Badge></td>
-                      <td className="p-3 text-right font-mono font-semibold">{formatCurrency(s.final_price, currentBranch?.currency)}</td>
-                      <td className={`p-3 text-right font-mono ${profit >= 0 ? "text-success" : "text-destructive"}`}>{formatCurrency(profit, currentBranch?.currency)}</td>
-                    </tr>
+                    <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
+                      <TableCell className="font-mono text-xs">{s.code ?? "—"}</TableCell>
+                      <TableCell className="font-medium">
+                        {s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model}` : "—"}
+                      </TableCell>
+                      <TableCell>{s.customers?.full_name ?? <span className="text-muted-foreground">Walk-in</span>}</TableCell>
+                      <TableCell className="text-right font-mono font-semibold">{formatCurrency(s.final_price, cur)}</TableCell>
+                      <TableCell className={`text-right font-mono ${profit >= 0 ? "text-success" : "text-destructive"}`}>
+                        {formatCurrency(profit, cur)}
+                      </TableCell>
+                      <TableCell><Badge variant="secondary" className="capitalize">{s.payment_method}</Badge></TableCell>
+                      <TableCell className="text-sm">{formatDate(s.sale_date)}</TableCell>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-end gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => navigate(`/admin/sales/${s.id}`)}>
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" onClick={() => openEdit(s)}>
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" onClick={() => setToDelete(s)}>
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-            <p className="text-xs text-muted-foreground p-3 border-t border-border">* Profit = Final price − purchase price (excludes per-car expenses)</p>
+              </TableBody>
+            </Table>
           </Card>
         )}
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Record New Sale</DialogTitle></DialogHeader>
+      {/* Create / Edit Dialog */}
+      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setEditing(null); setForm(emptyForm); } }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{editing ? `Edit ${editing.code ?? "Sale"}` : "Record New Sale"}</DialogTitle>
+          </DialogHeader>
           <form onSubmit={save} className="space-y-3">
             <div className="space-y-1.5">
               <Label>Vehicle *</Label>
-              <Select value={form.car_id} onValueChange={(v) => {
-                const car = cars.find((c) => c.id === v);
-                setForm({ ...form, car_id: v, selling_price: car?.selling_price?.toString() ?? form.selling_price });
-              }}>
-                <SelectTrigger><SelectValue placeholder="Choose available car" /></SelectTrigger>
-                <SelectContent>
-                  {cars.map((c) => <SelectItem key={c.id} value={c.id}>{c.year} {c.make} {c.model}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              {editing ? (
+                <Input disabled value={editing.cars ? `${editing.cars.year} ${editing.cars.make} ${editing.cars.model}` : "—"} />
+              ) : (
+                <Select value={form.car_id} onValueChange={(v) => {
+                  const car = cars.find((c) => c.id === v);
+                  setForm({ ...form, car_id: v, selling_price: car?.selling_price?.toString() ?? form.selling_price });
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Choose available car" /></SelectTrigger>
+                  <SelectContent>
+                    {cars.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.code ? `${c.code} · ` : ""}{c.year} {c.make} {c.model}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
+
             <div className="space-y-1.5">
               <Label>Customer</Label>
-              <Select value={form.customer_id} onValueChange={(v) => setForm({ ...form, customer_id: v })}>
-                <SelectTrigger><SelectValue placeholder="Walk-in / not specified" /></SelectTrigger>
+              <Select value={form.customer_id || "walkin"} onValueChange={(v) => setForm({ ...form, customer_id: v === "walkin" ? "" : v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>)}
+                  <SelectItem value="walkin">Walk-in / not specified</SelectItem>
+                  {customers.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.code ? `${c.code} · ` : ""}{c.full_name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Selling Price *</Label><Input type="number" step="0.01" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} required /></div>
-              <div className="space-y-1.5"><Label>Discount</Label><Input type="number" step="0.01" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} /></div>
-            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Payment</Label>
+                <Label>Purchase Price</Label>
+                <Input value={purchasePrice ? formatCurrency(purchasePrice, cur) : "—"} disabled />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Selling Price *</Label>
+                <Input type="number" step="0.01" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Discount</Label>
+                <Input type="number" step="0.01" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Final Price</Label>
+                <Input value={formatCurrency(finalPrice, cur)} disabled className="font-semibold" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Payment Method</Label>
                 <Select value={form.payment_method} onValueChange={(v: any) => setForm({ ...form, payment_method: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="transfer">Transfer</SelectItem>
+                    <SelectItem value="transfer">Bank Transfer</SelectItem>
                     <SelectItem value="installment">Installment</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5"><Label>Sale Date</Label><Input type="date" value={form.sale_date} onChange={(e) => setForm({ ...form, sale_date: e.target.value })} /></div>
+              <div className="space-y-1.5">
+                <Label>Sale Date</Label>
+                <Input type="date" value={form.sale_date} onChange={(e) => setForm({ ...form, sale_date: e.target.value })} />
+              </div>
             </div>
-            <DialogFooter><Button type="submit" variant="premium">Record Sale</Button></DialogFooter>
+
+            <div className="space-y-1.5">
+              <Label>Notes</Label>
+              <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="premium">{editing ? "Save Changes" : "Record Sale"}</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete confirm */}
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this sale?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete <span className="font-mono">{toDelete?.code}</span> and return the car to <strong>Available</strong>.
+              The customer's purchase count will update automatically.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep sale</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Confirm Cancel
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
