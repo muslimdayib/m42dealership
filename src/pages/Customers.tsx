@@ -286,6 +286,15 @@ export default function Customers() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CustomerEditDialog
+        customer={toEdit}
+        open={!!toEdit}
+        onOpenChange={(o) => !o && setToEdit(null)}
+        onSaved={(updated) => {
+          setList((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+        }}
+      />
     </AppLayout>
   );
 }
