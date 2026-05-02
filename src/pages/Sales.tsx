@@ -52,6 +52,7 @@ export default function Sales() {
   const [editing, setEditing] = useState<any | null>(null);
   const [toDelete, setToDelete] = useState<any | null>(null);
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
+  const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>(emptyForm);
 
   // filters
@@ -84,17 +85,24 @@ export default function Sales() {
     setCars(c.data ?? []);
     setCustomers(cu.data ?? []);
 
+    const saleIds = salesData.map((x: any) => x.id);
     const carIds = Array.from(new Set(salesData.map((x: any) => x.car_id).filter(Boolean)));
-    if (carIds.length) {
-      const { data: ex } = await supabase.from("car_expenses").select("car_id, amount").in("car_id", carIds);
-      const map: Record<string, number> = {};
-      (ex ?? []).forEach((row: any) => {
-        map[row.car_id] = (map[row.car_id] ?? 0) + Number(row.amount ?? 0);
-      });
-      setExpensesByCar(map);
-    } else {
-      setExpensesByCar({});
-    }
+    const [exRes, recRes] = await Promise.all([
+      carIds.length
+        ? supabase.from("car_expenses").select("car_id, amount").in("car_id", carIds)
+        : Promise.resolve({ data: [] as any[] }),
+      saleIds.length
+        ? supabase.from("receipts").select("sale_id, code").in("sale_id", saleIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const map: Record<string, number> = {};
+    (exRes.data ?? []).forEach((row: any) => {
+      map[row.car_id] = (map[row.car_id] ?? 0) + Number(row.amount ?? 0);
+    });
+    setExpensesByCar(map);
+    const recMap: Record<string, string> = {};
+    (recRes.data ?? []).forEach((r: any) => { recMap[r.sale_id] = r.code; });
+    setReceiptBySale(recMap);
   }
 
   function profitOf(sale: any) {
