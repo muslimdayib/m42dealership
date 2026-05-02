@@ -63,7 +63,7 @@ export default function Auth() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-gold shadow-gold mb-4">
             <Car className="w-8 h-8 text-primary-foreground" strokeWidth={2.5} />
           </div>
-          <h1 className="font-display text-4xl font-bold text-gold mb-2">Apex Motors</h1>
+          <h1 className="font-display text-4xl font-bold text-gold mb-2">M42 Motors</h1>
           <p className="text-muted-foreground">Dealership Management System</p>
         </div>
 
