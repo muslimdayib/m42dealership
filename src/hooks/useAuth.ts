@@ -22,35 +22,47 @@ export function useAuth(): AuthState {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
+        setRolesLoading(true);
         setTimeout(() => fetchRoles(newSession.user.id), 0);
       } else {
         setRoles([]);
+        setRolesLoading(false);
       }
     });
 
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s);
       setUser(s?.user ?? null);
-      if (s?.user) fetchRoles(s.user.id);
-      setLoading(false);
+      if (s?.user) {
+        setRolesLoading(true);
+        fetchRoles(s.user.id);
+      } else {
+        setRolesLoading(false);
+      }
+      setSessionLoading(false);
     });
 
     return () => sub.subscription.unsubscribe();
   }, []);
 
   async function fetchRoles(userId: string) {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-    setRoles((data?.map((r) => r.role as AppRole)) ?? []);
+    try {
+      const { data } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      setRoles((data?.map((r) => r.role as AppRole)) ?? []);
+    } finally {
+      setRolesLoading(false);
+    }
   }
 
   const isAdmin = roles.includes("admin");
@@ -62,7 +74,7 @@ export function useAuth(): AuthState {
   return {
     user,
     session,
-    loading,
+    loading: sessionLoading || (!!user && rolesLoading),
     roles,
     isAdmin,
     isManager,
@@ -71,4 +83,3 @@ export function useAuth(): AuthState {
     canViewFinancials,
   };
 }
-
