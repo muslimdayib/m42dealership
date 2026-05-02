@@ -169,6 +169,13 @@ export default function CustomerDetail() {
         </Card>
       </div>
 
+      <CustomerEditDialog
+        customer={customer}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onSaved={(updated) => setCustomer((prev: any) => ({ ...prev, ...updated }))}
+      />
+
       <AlertDialog open={confirmDel} onOpenChange={setConfirmDel}>
         <AlertDialogContent>
           <AlertDialogHeader>
