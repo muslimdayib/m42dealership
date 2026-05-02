@@ -62,6 +62,7 @@ const App = () => (
 
             {/* Admin only */}
             <Route path="/admin/users" element={<RoleGuard allow={["admin"]}><Users /></RoleGuard>} />
+            <Route path="/admin/settings" element={<RoleGuard allow={["admin", "manager"]}><Settings /></RoleGuard>} />
 
             {/* Legacy redirects from old top-level admin paths */}
             <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
