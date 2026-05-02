@@ -88,9 +88,11 @@ export default function Inventory() {
             <CarIcon className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
             <h3 className="font-display text-xl font-semibold mb-1">No cars yet</h3>
             <p className="text-muted-foreground mb-4">Add your first vehicle to start tracking inventory.</p>
-            <Button variant="premium" onClick={() => setOpen(true)}>
-              <Plus className="w-4 h-4" /> Add Car
-            </Button>
+            {canManage && (
+              <Button variant="premium" onClick={() => setOpen(true)}>
+                <Plus className="w-4 h-4" /> Add Car
+              </Button>
+            )}
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
