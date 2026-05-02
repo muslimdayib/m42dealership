@@ -71,6 +71,27 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
         s = data;
       }
       setSettings(s ?? {});
+
+      // Fetch linked car expenses for cost breakdown
+      const carId = r?.snapshot?.car?.id;
+      if (carId) {
+        const { data: exp } = await supabase
+          .from("car_expenses")
+          .select("id, description, amount, expense_date, category_id, expense_categories(name)")
+          .eq("car_id", carId)
+          .order("expense_date", { ascending: true });
+        setExpenses(
+          (exp ?? []).map((e: any) => ({
+            id: e.id,
+            description: e.description,
+            amount: Number(e.amount ?? 0),
+            expense_date: e.expense_date,
+            category_name: e.expense_categories?.name ?? null,
+          }))
+        );
+      } else {
+        setExpenses([]);
+      }
       setLoading(false);
     })();
   }, [open, receiptId, saleId]);
