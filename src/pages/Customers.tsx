@@ -17,9 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
-import { Plus, Search, Users, UserPlus, Repeat, Crown, Eye, Trash2, ArrowUpDown } from "lucide-react";
+import { Plus, Search, Users, UserPlus, Repeat, Crown, Eye, Trash2, ArrowUpDown, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { CustomerEditDialog } from "@/components/CustomerEditDialog";
 
 const schema = z.object({
   full_name: z.string().trim().min(1, "Name required").max(100),
@@ -79,6 +80,7 @@ export default function Customers() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ full_name: "", email: "", phone: "", address: "", national_id: "", notes: "" });
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [toEdit, setToEdit] = useState<any | null>(null);
 
   useEffect(() => { load(); }, []);
 
@@ -230,6 +232,9 @@ export default function Customers() {
                           <Button size="icon" variant="ghost" onClick={() => navigate(`/admin/customers/${c.id}`)} title="View">
                             <Eye className="w-4 h-4" />
                           </Button>
+                          <Button size="icon" variant="ghost" onClick={() => setToEdit(c)} title="Edit">
+                            <Pencil className="w-4 h-4" />
+                          </Button>
                           <Button size="icon" variant="ghost" onClick={() => setToDelete(c)} title="Delete" className="text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -281,6 +286,15 @@ export default function Customers() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CustomerEditDialog
+        customer={toEdit}
+        open={!!toEdit}
+        onOpenChange={(o) => !o && setToEdit(null)}
+        onSaved={(updated) => {
+          setList((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+        }}
+      />
     </AppLayout>
   );
 }

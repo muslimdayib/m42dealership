@@ -9,9 +9,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { CustomerTag } from "./Customers";
-import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign } from "lucide-react";
+import { ArrowLeft, Trash2, Mail, Phone, MapPin, IdCard, StickyNote, ShoppingBag, DollarSign, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/format";
+import { CustomerEditDialog } from "@/components/CustomerEditDialog";
 
 export default function CustomerDetail() {
   const { id } = useParams();
@@ -21,6 +22,7 @@ export default function CustomerDetail() {
   const [cars, setCars] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -76,9 +78,14 @@ export default function CustomerDetail() {
           <Button variant="ghost" size="sm" onClick={() => navigate("/admin/customers")}>
             <ArrowLeft className="w-4 h-4" /> Back
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
-            <Trash2 className="w-4 h-4" /> Delete
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
+              <Trash2 className="w-4 h-4" /> Delete
+            </Button>
+          </div>
         </div>
 
         <Card className="p-6">
@@ -161,6 +168,13 @@ export default function CustomerDetail() {
           )}
         </Card>
       </div>
+
+      <CustomerEditDialog
+        customer={customer}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onSaved={(updated) => setCustomer((prev: any) => ({ ...prev, ...updated }))}
+      />
 
       <AlertDialog open={confirmDel} onOpenChange={setConfirmDel}>
         <AlertDialogContent>
