@@ -84,7 +84,7 @@ export function InstallmentSetupDialog({ open, onOpenChange, sale, currency = "U
       .single();
     if (error) { setSaving(false); return toast.error(error.message); }
 
-    const rows = schedule.map((s) => ({ plan_id: plan.id, ...s }));
+    const rows = schedule.map((s) => ({ plan_id: plan.id, payment_number: s.number, due_date: s.due_date, amount_due: s.amount_due }));
     const { error: e2 } = await supabase.from("installment_payments").insert(rows);
     if (e2) { setSaving(false); return toast.error(e2.message); }
 
