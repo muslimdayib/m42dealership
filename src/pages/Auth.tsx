@@ -40,7 +40,7 @@ export default function Auth() {
       toast.error(error.message);
     } else {
       toast.success("Welcome back");
-      navigate("/");
+      navigate("/dashboard");
     }
   }
 
@@ -53,7 +53,7 @@ export default function Auth() {
       return;
     }
     if (result.redirected) return;
-    navigate("/");
+    navigate("/dashboard");
   }
 
   return (
