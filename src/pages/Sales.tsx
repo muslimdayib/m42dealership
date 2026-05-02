@@ -66,7 +66,7 @@ export default function Sales() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id]);
+  useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id, showCancelled]);
 
   async function load() {
     if (!currentBranch) return;
