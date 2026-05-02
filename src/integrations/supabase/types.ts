@@ -71,6 +71,51 @@ export type Database = {
           },
         ]
       }
+      attendance: {
+        Row: {
+          branch_id: string | null
+          check_in: string | null
+          check_out: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          hours_worked: number | null
+          id: string
+          notes: string | null
+          status: string
+          updated_at: string
+          work_date: string
+        }
+        Insert: {
+          branch_id?: string | null
+          check_in?: string | null
+          check_out?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          hours_worked?: number | null
+          id?: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          work_date?: string
+        }
+        Update: {
+          branch_id?: string | null
+          check_in?: string | null
+          check_out?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          hours_worked?: number | null
+          id?: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          work_date?: string
+        }
+        Relationships: []
+      }
       auction_purchases: {
         Row: {
           arrival_condition: string | null
@@ -794,6 +839,135 @@ export type Database = {
           },
         ]
       }
+      employee_documents: {
+        Row: {
+          branch_id: string | null
+          category: string
+          created_at: string
+          employee_id: string
+          expiry_date: string | null
+          id: string
+          mime_type: string | null
+          name: string
+          size_bytes: number | null
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          category?: string
+          created_at?: string
+          employee_id: string
+          expiry_date?: string | null
+          id?: string
+          mime_type?: string | null
+          name: string
+          size_bytes?: number | null
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          category?: string
+          created_at?: string
+          employee_id?: string
+          expiry_date?: string | null
+          id?: string
+          mime_type?: string | null
+          name?: string
+          size_bytes?: number | null
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      employees: {
+        Row: {
+          address: string | null
+          avatar_url: string | null
+          bank_account: string | null
+          bank_name: string | null
+          base_salary: number
+          branch_id: string | null
+          code: string | null
+          created_at: string
+          created_by: string | null
+          department: string | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          employment_type: string
+          full_name: string
+          hire_date: string
+          id: string
+          national_id: string | null
+          notes: string | null
+          pay_frequency: string
+          phone: string | null
+          position: string | null
+          status: string
+          termination_date: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          avatar_url?: string | null
+          bank_account?: string | null
+          bank_name?: string | null
+          base_salary?: number
+          branch_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          employment_type?: string
+          full_name: string
+          hire_date?: string
+          id?: string
+          national_id?: string | null
+          notes?: string | null
+          pay_frequency?: string
+          phone?: string | null
+          position?: string | null
+          status?: string
+          termination_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          avatar_url?: string | null
+          bank_account?: string | null
+          bank_name?: string | null
+          base_salary?: number
+          branch_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          employment_type?: string
+          full_name?: string
+          hire_date?: string
+          id?: string
+          national_id?: string | null
+          notes?: string | null
+          pay_frequency?: string
+          phone?: string | null
+          position?: string | null
+          status?: string
+          termination_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       expense_categories: {
         Row: {
           created_at: string
@@ -1001,6 +1175,102 @@ export type Database = {
         }
         Relationships: []
       }
+      leave_requests: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          branch_id: string | null
+          created_at: string
+          created_by: string | null
+          days: number | null
+          decision_notes: string | null
+          employee_id: string
+          end_date: string
+          id: string
+          leave_type: string
+          reason: string | null
+          start_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          days?: number | null
+          decision_notes?: string | null
+          employee_id: string
+          end_date: string
+          id?: string
+          leave_type?: string
+          reason?: string | null
+          start_date: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          days?: number | null
+          decision_notes?: string | null
+          employee_id?: string
+          end_date?: string
+          id?: string
+          leave_type?: string
+          reason?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      performance_notes: {
+        Row: {
+          body: string | null
+          branch_id: string | null
+          category: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          id: string
+          note_date: string
+          rating: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          branch_id?: string | null
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          id?: string
+          note_date?: string
+          rating?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          branch_id?: string | null
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          id?: string
+          note_date?: string
+          rating?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1160,6 +1430,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      salary_payments: {
+        Row: {
+          basic_salary: number
+          bonuses: number
+          branch_id: string | null
+          business_expense_id: string | null
+          code: string | null
+          created_at: string
+          created_by: string | null
+          deductions: number
+          employee_id: string
+          id: string
+          net_pay: number
+          notes: string | null
+          payment_date: string
+          payment_method: string
+          period_end: string
+          period_start: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          basic_salary?: number
+          bonuses?: number
+          branch_id?: string | null
+          business_expense_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          deductions?: number
+          employee_id: string
+          id?: string
+          net_pay?: number
+          notes?: string | null
+          payment_date?: string
+          payment_method?: string
+          period_end: string
+          period_start: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          basic_salary?: number
+          bonuses?: number
+          branch_id?: string | null
+          business_expense_id?: string | null
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          deductions?: number
+          employee_id?: string
+          id?: string
+          net_pay?: number
+          notes?: string | null
+          payment_date?: string
+          payment_method?: string
+          period_end?: string
+          period_start?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       sales: {
         Row: {

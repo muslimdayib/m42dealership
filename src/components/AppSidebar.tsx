@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe, FileText, Settings as SettingsIcon, Building2, BarChart3, Wallet, CreditCard, Truck } from "lucide-react";
+import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe, FileText, Settings as SettingsIcon, Building2, BarChart3, Wallet, CreditCard, Truck, UserCog } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -30,6 +30,7 @@ const items: NavItem[] = [
   { title: "Business Expenses", url: "/admin/business-expenses", icon: Building2, allow: ["admin", "manager"] },
   { title: "Repairs", url: "/admin/repairs", icon: Wrench, allow: ["admin", "manager"] },
   { title: "Auctions", url: "/admin/auctions", icon: Truck, allow: ["admin", "manager"] },
+  { title: "HR & Staff", url: "/admin/hr", icon: UserCog, allow: ["admin", "manager"] },
   { title: "Reports", url: "/admin/reports", icon: BarChart3, allow: ["admin", "manager"] },
   { title: "Budgets", url: "/admin/budgets", icon: Wallet, allow: ["admin", "manager"] },
   { title: "Documents", url: "/admin/documents", icon: FileText, allow: ["admin", "manager"] },
