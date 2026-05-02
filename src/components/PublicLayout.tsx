@@ -12,7 +12,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <Car className="w-5 h-5 text-primary-foreground" strokeWidth={2.5} />
             </div>
             <div>
-              <h1 className="font-display font-bold text-gold leading-tight">Apex Motors</h1>
+              <h1 className="font-display font-bold text-gold leading-tight">M42 Motors</h1>
               <p className="text-[11px] text-muted-foreground -mt-0.5">Premium Showroom</p>
             </div>
           </Link>

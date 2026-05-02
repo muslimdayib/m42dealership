@@ -53,7 +53,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <div className="overflow-hidden">
-              <h2 className="font-display font-bold text-gold text-lg leading-tight">Apex Motors</h2>
+              <h2 className="font-display font-bold text-gold text-lg leading-tight">M42 Motors</h2>
               <p className="text-xs text-muted-foreground">Dealership OS</p>
             </div>
           )}
