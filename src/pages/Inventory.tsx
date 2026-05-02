@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useBranch } from "@/contexts/BranchContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Plus, Search, Car as CarIcon } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { CarFormDialog } from "@/components/CarFormDialog";
@@ -32,6 +33,7 @@ const statusVariant: Record<string, "default" | "secondary" | "destructive"> = {
 
 export default function Inventory() {
   const { currentBranch } = useBranch();
+  const { canManage } = useAuth();
   const [cars, setCars] = useState<CarRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -72,9 +74,11 @@ export default function Inventory() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search by make, model, VIN…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
           </div>
-          <Button variant="premium" onClick={() => setOpen(true)}>
-            <Plus className="w-4 h-4" /> Add Car
-          </Button>
+          {canManage && (
+            <Button variant="premium" onClick={() => setOpen(true)}>
+              <Plus className="w-4 h-4" /> Add Car
+            </Button>
+          )}
         </div>
 
         {loading ? (
@@ -114,7 +118,7 @@ export default function Inventory() {
                       </div>
                       <div className="flex items-center justify-between pt-2 border-t border-border">
                         <span className="text-xs text-muted-foreground">Listed</span>
-                        <span className="font-mono font-semibold text-primary">{formatCurrency(c.selling_price ?? c.purchase_price, currentBranch?.currency)}</span>
+                        <span className="font-mono font-semibold text-primary">{formatCurrency(c.selling_price ?? 0, currentBranch?.currency)}</span>
                       </div>
                     </div>
                   </Card>
