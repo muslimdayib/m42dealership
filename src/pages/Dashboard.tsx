@@ -99,10 +99,34 @@ export default function Dashboard() {
           />
           {canViewFinancials && (
             <StatCard
+              label="Total Sales"
+              value={stats?.totalSales ?? "—"}
+              icon={<DollarSign className="w-5 h-5" />}
+              trend="Completed transactions"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
               label="Revenue"
               value={formatCurrency(stats?.totalRevenue, currentBranch?.currency)}
-              icon={<DollarSign className="w-5 h-5" />}
+              icon={<Receipt className="w-5 h-5" />}
               variant="success"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Total Profit"
+              value={formatCurrency(stats?.totalProfit, currentBranch?.currency)}
+              icon={<TrendingUp className="w-5 h-5" />}
+              variant="success"
+            />
+          )}
+          {canViewFinancials && (
+            <StatCard
+              label="Total Loss"
+              value={formatCurrency(stats?.totalLoss, currentBranch?.currency)}
+              icon={<TrendingDown className="w-5 h-5" />}
+              variant={(stats?.totalLoss ?? 0) > 0 ? "destructive" : "default"}
             />
           )}
           {canViewFinancials && (
