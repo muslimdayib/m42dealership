@@ -132,6 +132,7 @@ export type Database = {
           created_by: string | null
           engine_type: string | null
           id: string
+          internal_notes: string | null
           make: string
           mileage: number | null
           minimum_price: number | null
@@ -157,6 +158,7 @@ export type Database = {
           created_by?: string | null
           engine_type?: string | null
           id?: string
+          internal_notes?: string | null
           make: string
           mileage?: number | null
           minimum_price?: number | null
@@ -182,6 +184,7 @@ export type Database = {
           created_by?: string | null
           engine_type?: string | null
           id?: string
+          internal_notes?: string | null
           make?: string
           mileage?: number | null
           minimum_price?: number | null
@@ -474,7 +477,7 @@ export type Database = {
       user_branch_id: { Args: never; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "staff"
+      app_role: "admin" | "staff" | "manager"
       car_condition: "new" | "used" | "damaged"
       car_status: "available" | "reserved" | "sold"
       payment_method: "cash" | "transfer" | "installment"
@@ -606,7 +609,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "staff"],
+      app_role: ["admin", "staff", "manager"],
       car_condition: ["new", "used", "damaged"],
       car_status: ["available", "reserved", "sold"],
       payment_method: ["cash", "transfer", "installment"],
