@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe, FileText } from "lucide-react";
+import { LayoutDashboard, Car, Users, DollarSign, Receipt, Wrench, LogOut, Calendar, ShieldCheck, Globe, FileText, Settings as SettingsIcon } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -32,6 +32,7 @@ const items: NavItem[] = [
 
 const adminItems: NavItem[] = [
   { title: "Users & Roles", url: "/admin/users", icon: ShieldCheck, allow: ["admin"] },
+  { title: "Business Settings", url: "/admin/settings", icon: SettingsIcon, allow: ["admin", "manager"] },
 ];
 
 export function AppSidebar() {

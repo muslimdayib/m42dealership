@@ -9,7 +9,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown } from "lucide-react";
+import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown, FileText } from "lucide-react";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { toast } from "sonner";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { useBranch } from "@/contexts/BranchContext";
@@ -22,6 +23,7 @@ export default function SaleDetail() {
   const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   useEffect(() => { if (id) load(); }, [id]);
 
@@ -71,9 +73,14 @@ export default function SaleDetail() {
           <Button variant="ghost" size="sm" onClick={() => navigate("/admin/sales")}>
             <ArrowLeft className="w-4 h-4" /> Back
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
-            <Trash2 className="w-4 h-4" /> Cancel Sale
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setReceiptOpen(true)}>
+              <FileText className="w-4 h-4" /> View Receipt
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
+              <Trash2 className="w-4 h-4" /> Cancel Sale
+            </Button>
+          </div>
         </div>
 
         <Card className="p-6">
@@ -216,6 +223,13 @@ export default function SaleDetail() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ReceiptDialog
+        open={receiptOpen}
+        onOpenChange={setReceiptOpen}
+        saleId={sale.id}
+        currency={cur}
+      />
     </AppLayout>
   );
 }

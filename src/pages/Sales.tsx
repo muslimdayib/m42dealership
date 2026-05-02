@@ -19,7 +19,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
-import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt } from "lucide-react";
+import { Plus, DollarSign, Eye, Pencil, Trash2, Search, TrendingUp, TrendingDown, Receipt, FileText } from "lucide-react";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { StatCard } from "@/components/StatCard";
@@ -50,6 +51,8 @@ export default function Sales() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [toDelete, setToDelete] = useState<any | null>(null);
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
+  const [receiptBySale, setReceiptBySale] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>(emptyForm);
 
   // filters
@@ -82,17 +85,24 @@ export default function Sales() {
     setCars(c.data ?? []);
     setCustomers(cu.data ?? []);
 
+    const saleIds = salesData.map((x: any) => x.id);
     const carIds = Array.from(new Set(salesData.map((x: any) => x.car_id).filter(Boolean)));
-    if (carIds.length) {
-      const { data: ex } = await supabase.from("car_expenses").select("car_id, amount").in("car_id", carIds);
-      const map: Record<string, number> = {};
-      (ex ?? []).forEach((row: any) => {
-        map[row.car_id] = (map[row.car_id] ?? 0) + Number(row.amount ?? 0);
-      });
-      setExpensesByCar(map);
-    } else {
-      setExpensesByCar({});
-    }
+    const [exRes, recRes] = await Promise.all([
+      carIds.length
+        ? supabase.from("car_expenses").select("car_id, amount").in("car_id", carIds)
+        : Promise.resolve({ data: [] as any[] }),
+      saleIds.length
+        ? supabase.from("receipts").select("sale_id, code").in("sale_id", saleIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const map: Record<string, number> = {};
+    (exRes.data ?? []).forEach((row: any) => {
+      map[row.car_id] = (map[row.car_id] ?? 0) + Number(row.amount ?? 0);
+    });
+    setExpensesByCar(map);
+    const recMap: Record<string, string> = {};
+    (recRes.data ?? []).forEach((r: any) => { recMap[r.sale_id] = r.code; });
+    setReceiptBySale(recMap);
   }
 
   function profitOf(sale: any) {
@@ -266,6 +276,7 @@ export default function Sales() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Sale ID</TableHead>
+                  <TableHead>Receipt</TableHead>
                   <TableHead>Vehicle</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead className="text-right">Final Price</TableHead>
@@ -281,6 +292,7 @@ export default function Sales() {
                   return (
                     <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                       <TableCell className="font-mono text-xs">{s.code ?? "—"}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{receiptBySale[s.id] ?? "—"}</TableCell>
                       <TableCell className="font-medium">
                         {s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model}` : "—"}
                       </TableCell>
@@ -293,13 +305,16 @@ export default function Sales() {
                       <TableCell className="text-sm">{formatDate(s.sale_date)}</TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => navigate(`/admin/sales/${s.id}`)}>
+                          <Button size="icon" variant="ghost" title="View" onClick={() => navigate(`/admin/sales/${s.id}`)}>
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => openEdit(s)}>
+                          <Button size="icon" variant="ghost" title="Receipt" onClick={() => setReceiptSaleId(s.id)}>
+                            <FileText className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(s)}>
                             <Pencil className="w-4 h-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => setToDelete(s)}>
+                          <Button size="icon" variant="ghost" title="Cancel" onClick={() => setToDelete(s)}>
                             <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
                         </div>
@@ -421,6 +436,13 @@ export default function Sales() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ReceiptDialog
+        open={!!receiptSaleId}
+        onOpenChange={(o) => !o && setReceiptSaleId(null)}
+        saleId={receiptSaleId}
+        currency={cur}
+      />
     </AppLayout>
   );
 }

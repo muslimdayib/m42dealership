@@ -19,6 +19,7 @@ import Repairs from "./pages/Repairs";
 import Appointments from "./pages/Appointments";
 import Users from "./pages/Users";
 import Documents from "./pages/Documents";
+import Settings from "./pages/Settings";
 import PublicShowroom from "./pages/PublicShowroom";
 import PublicCarDetail from "./pages/PublicCarDetail";
 import Contact from "./pages/Contact";
@@ -61,6 +62,7 @@ const App = () => (
 
             {/* Admin only */}
             <Route path="/admin/users" element={<RoleGuard allow={["admin"]}><Users /></RoleGuard>} />
+            <Route path="/admin/settings" element={<RoleGuard allow={["admin", "manager"]}><Settings /></RoleGuard>} />
 
             {/* Legacy redirects from old top-level admin paths */}
             <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />

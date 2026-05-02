@@ -95,6 +95,48 @@ export type Database = {
         }
         Relationships: []
       }
+      business_settings: {
+        Row: {
+          address: string | null
+          branch_id: string | null
+          business_name: string
+          created_at: string
+          email: string | null
+          footer_message: string | null
+          id: string
+          logo_url: string | null
+          phone: string | null
+          terms: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          branch_id?: string | null
+          business_name?: string
+          created_at?: string
+          email?: string | null
+          footer_message?: string | null
+          id?: string
+          logo_url?: string | null
+          phone?: string | null
+          terms?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          branch_id?: string | null
+          business_name?: string
+          created_at?: string
+          email?: string | null
+          footer_message?: string | null
+          id?: string
+          logo_url?: string | null
+          phone?: string | null
+          terms?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       car_expenses: {
         Row: {
           amount: number
@@ -433,6 +475,50 @@ export type Database = {
             columns: ["default_branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      receipts: {
+        Row: {
+          amount_paid: number
+          balance_remaining: number
+          branch_id: string | null
+          code: string | null
+          created_at: string
+          id: string
+          issued_at: string
+          sale_id: string
+          snapshot: Json
+        }
+        Insert: {
+          amount_paid?: number
+          balance_remaining?: number
+          branch_id?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          issued_at?: string
+          sale_id: string
+          snapshot?: Json
+        }
+        Update: {
+          amount_paid?: number
+          balance_remaining?: number
+          branch_id?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          issued_at?: string
+          sale_id?: string
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]
