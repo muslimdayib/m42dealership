@@ -228,7 +228,7 @@ export default function Inventory() {
               const primary = c.car_images?.find((i) => i.is_primary) || c.car_images?.[0];
               return (
                 <Card key={c.id} className="overflow-hidden bg-gradient-surface hover:shadow-elegant transition-all group h-full">
-                  <Link to={`/inventory/${c.id}`}>
+                  <Link to={`/admin/inventory/${c.id}`}>
                     <div className="aspect-[4/3] bg-secondary relative overflow-hidden">
                       {primary ? (
                         <img src={primary.image_url} alt={`${c.make} ${c.model}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
