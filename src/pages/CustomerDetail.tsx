@@ -78,9 +78,14 @@ export default function CustomerDetail() {
           <Button variant="ghost" size="sm" onClick={() => navigate("/admin/customers")}>
             <ArrowLeft className="w-4 h-4" /> Back
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
-            <Trash2 className="w-4 h-4" /> Delete
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
+              <Trash2 className="w-4 h-4" /> Delete
+            </Button>
+          </div>
         </div>
 
         <Card className="p-6">
