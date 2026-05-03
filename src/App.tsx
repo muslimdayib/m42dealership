@@ -7,6 +7,7 @@ import { BranchProvider } from "@/contexts/BranchContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RoleGuard } from "@/components/RoleGuard";
 import Auth from "./pages/Auth";
+import AuthCallback from "./pages/AuthCallback";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import CarDetail from "./pages/CarDetail";
@@ -55,6 +56,7 @@ const App = () => (
 
             {/* Auth */}
             <Route path="/auth" element={<Auth />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
 
             {/* Admin app — all under /admin */}
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
