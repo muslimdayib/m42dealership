@@ -7,6 +7,7 @@ import { BranchProvider } from "@/contexts/BranchContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RoleGuard } from "@/components/RoleGuard";
 import Auth from "./pages/Auth";
+import AuthCallback from "./pages/AuthCallback";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import CarDetail from "./pages/CarDetail";
