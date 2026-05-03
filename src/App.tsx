@@ -56,6 +56,7 @@ const App = () => (
 
             {/* Auth */}
             <Route path="/auth" element={<Auth />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
 
             {/* Admin app — all under /admin */}
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
