@@ -34,26 +34,32 @@ export default function Auth() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    console.log("[auth] signing in", { email, origin: window.location.origin, href: window.location.href });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
+      console.error("[auth] signInWithPassword failed", { message: error.message, status: (error as any).status, name: error.name, error });
       toast.error(error.message);
     } else {
+      console.log("[auth] signInWithPassword ok", { userId: data.user?.id });
       toast.success("Welcome back");
-      navigate("/admin/dashboard");
+      navigate("/admin/dashboard", { replace: true });
     }
   }
 
   async function handleGoogle() {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
+    const redirectUri = `${window.location.origin}/auth/callback`;
+    console.log("[auth] starting Google OAuth", { redirectUri });
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
     if (result.error) {
+      console.error("[auth] Google OAuth failed", result.error);
       toast.error(result.error.message ?? "Google sign-in failed");
       setLoading(false);
       return;
     }
     if (result.redirected) return;
-    navigate("/admin/dashboard");
+    navigate("/admin/dashboard", { replace: true });
   }
 
   return (
