@@ -98,7 +98,7 @@ export default function Settings() {
     <AppLayout title="Business Settings">
       <div className="space-y-6 max-w-3xl">
         <div>
-          <h2 className="font-display text-2xl font-bold">Business Information</h2>
+          <h2 className="tracking-tight text-2xl font-bold">Business Information</h2>
           <p className="text-sm text-muted-foreground">
             Used as defaults on every receipt and invoice. {currentBranch?.name ? `Editing settings for branch: ${currentBranch.name}.` : "Editing global defaults."}
           </p>

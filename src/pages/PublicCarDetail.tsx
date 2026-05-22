@@ -80,7 +80,7 @@ export default function PublicCarDetail() {
     <PublicLayout>
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <CarIcon className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-        <h1 className="font-display text-2xl font-bold mb-2">Vehicle not available</h1>
+        <h1 className="tracking-tight text-2xl font-bold mb-2">Vehicle not available</h1>
         <p className="text-muted-foreground mb-4">This vehicle may have been sold or removed.</p>
         <Link to="/showroom"><Button variant="premium">Back to inventory</Button></Link>
       </div>
@@ -120,13 +120,13 @@ export default function PublicCarDetail() {
           <div className="space-y-5">
             <div>
               {car.branches?.name && <Badge variant="secondary" className="mb-3"><MapPin className="w-3 h-3 mr-1" />{car.branches.name}</Badge>}
-              <h1 className="font-display text-3xl sm:text-4xl font-bold">{car.year} {car.make} {car.model}</h1>
+              <h1 className="tracking-tight text-3xl sm:text-4xl font-bold">{car.year} {car.make} {car.model}</h1>
               <p className="text-muted-foreground mt-1">{car.color ?? "—"} · {car.transmission ?? "—"} · {car.engine_type ?? "—"}</p>
             </div>
 
             <div className="border-y border-border py-4">
               <p className="text-xs text-muted-foreground uppercase tracking-wide">Asking price</p>
-              <p className="font-display text-4xl font-bold text-gold">
+              <p className="text-4xl font-bold tracking-tight text-primary">
                 {car.selling_price ? formatCurrency(car.selling_price, currency) : "Contact us"}
               </p>
             </div>
@@ -142,14 +142,14 @@ export default function PublicCarDetail() {
               {done ? (
                 <div className="text-center py-6">
                   <CheckCircle2 className="w-10 h-10 text-success mx-auto mb-2" />
-                  <h3 className="font-display text-xl font-semibold mb-1">Request received</h3>
+                  <h3 className="tracking-tight text-xl font-semibold mb-1">Request received</h3>
                   <p className="text-sm text-muted-foreground">Our team will contact you shortly to confirm.</p>
                 </div>
               ) : (
                 <form onSubmit={submit} className="space-y-3">
                   <div className="flex items-center gap-2 mb-2">
                     <Calendar className="w-5 h-5 text-primary" />
-                    <h3 className="font-display text-xl font-semibold">Book an appointment</h3>
+                    <h3 className="tracking-tight text-xl font-semibold">Book an appointment</h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">

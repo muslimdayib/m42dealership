@@ -79,10 +79,34 @@ export function RecordPaymentDialog({ open, onOpenChange, payment, plan, currenc
       },
     });
 
+    // Sync the original sale invoice balance
+    if (plan.sale_id) {
+      await updateSaleInvoiceBalance(plan.sale_id, Number(amount));
+    }
+
     toast.success("Payment recorded");
     setSaving(false);
     onOpenChange(false);
     onRecorded?.();
+  }
+
+  // Update the original sale invoice balance when an installment payment is made
+  async function updateSaleInvoiceBalance(saleId: string, paymentAmount: number) {
+    const { data: saleInvoice } = await supabase
+      .from("invoices")
+      .select("id, amount, amount_paid")
+      .eq("sale_id", saleId)
+      .eq("type", "sale")
+      .maybeSingle();
+    if (saleInvoice) {
+      const newPaid = Number(saleInvoice.amount_paid ?? 0) + paymentAmount;
+      const newBalance = Math.max(0, Number(saleInvoice.amount) - newPaid);
+      await supabase.from("invoices").update({
+        amount_paid: newPaid,
+        balance: newBalance,
+        status: newBalance <= 0 ? "paid" : "partial",
+      }).eq("id", saleInvoice.id);
+    }
   }
 
   return (

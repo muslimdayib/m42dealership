@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
 import { toast } from "sonner";
+import { isVehicleSold, SOLD_VEHICLE_ERROR } from "@/lib/vehicle-status";
 
 const CATEGORIES = [
   "Engine", "Transmission", "Brakes", "Suspension", "Electrical",
@@ -69,9 +70,9 @@ export function RepairFormDialog({ open, onOpenChange, onSaved, repair, defaultC
 
   useEffect(() => {
     if (!open || !currentBranch) return;
-    supabase.from("cars").select("id, make, model, year, code").eq("branch_id", currentBranch.id)
+    supabase.from("cars").select("id, make, model, year, code, status").eq("branch_id", currentBranch.id)
       .order("created_at", { ascending: false })
-      .then(({ data }) => setCars(data ?? []));
+      .then(({ data }) => setCars((data ?? []).filter((c: any) => !isVehicleSold(c.status))));
   }, [open, currentBranch?.id]);
 
   async function uploadFiles(): Promise<string[]> {
@@ -91,6 +92,9 @@ export function RepairFormDialog({ open, onOpenChange, onSaved, repair, defaultC
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form.car_id) return toast.error("Select a car");
+    // Block sold/delivered vehicles
+    const selectedCar = cars.find((c: any) => c.id === form.car_id);
+    if (selectedCar && isVehicleSold(selectedCar.status)) return toast.error(SOLD_VEHICLE_ERROR);
     if (!form.issue_description.trim()) return toast.error("Describe the issue");
     setSaving(true);
     const newImages = await uploadFiles();
@@ -113,10 +117,29 @@ export function RepairFormDialog({ open, onOpenChange, onSaved, repair, defaultC
 
     const res = repair
       ? await supabase.from("repairs").update(payload).eq("id", repair.id)
-      : await supabase.from("repairs").insert({ ...payload, created_by: user?.id ?? null });
+      : await supabase.from("repairs").insert({ ...payload, created_by: user?.id ?? null }).select().single();
 
     setSaving(false);
     if (res.error) return toast.error(res.error.message);
+
+    // Auto-create repair invoice for new repairs with cost > 0
+    if (!repair && total > 0 && res.data) {
+      await supabase.from("invoices").insert({
+        type: "repair",
+        repair_id: res.data.id,
+        branch_id: currentBranch?.id ?? null,
+        car_id: form.car_id,
+        amount: total,
+        amount_paid: form.status === "completed" ? total : 0,
+        balance: form.status === "completed" ? 0 : total,
+        currency: currentBranch?.currency ?? "USD",
+        status: form.status === "completed" ? "paid" : "unpaid",
+        issued_at: new Date().toISOString(),
+        due_date: form.repair_date,
+        created_by: user?.id ?? null,
+      });
+    }
+
     toast.success(repair ? "Repair updated" : "Repair logged");
     onOpenChange(false);
     onSaved();

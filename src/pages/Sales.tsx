@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { InstallmentSetupDialog } from "@/components/InstallmentSetupDialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { StatCard } from "@/components/StatCard";
+import { isVehicleSold } from "@/lib/vehicle-status";
 
 type FormState = {
   car_id: string;
@@ -66,7 +67,26 @@ export default function Sales() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
+  const isFormOpen = useRef(false);
+  useEffect(() => {
+    isFormOpen.current = open || !!toDelete || !!receiptSaleId || !!installmentSale;
+  }, [open, toDelete, receiptSaleId, installmentSale]);
+
   useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id, showCancelled]);
+
+  // Realtime: auto-reload when sales change
+  useEffect(() => {
+    if (!currentBranch) return;
+    const channel = supabase
+      .channel("sales-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "sales" }, () => {
+        if (!isFormOpen.current) {
+          load();
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [currentBranch?.id, showCancelled]);
 
   async function load() {
     if (!currentBranch) return;
@@ -79,15 +99,14 @@ export default function Sales() {
         .order("sale_date", { ascending: false }),
       supabase
         .from("cars")
-        .select("id, code, make, model, year, selling_price, purchase_price")
+        .select("id, code, make, model, year, selling_price, purchase_price, status")
         .eq("branch_id", currentBranch.id)
-        .neq("status", "sold")
         .order("created_at", { ascending: false }),
       supabase.from("customers").select("id, code, full_name").is("deleted_at", null).order("full_name"),
     ]);
     const salesData = s.data ?? [];
     setSales(salesData);
-    setCars(c.data ?? []);
+    setCars((c.data ?? []).filter((car: any) => !isVehicleSold(car.status)));
     setCustomers(cu.data ?? []);
 
     const saleIds = salesData.map((x: any) => x.id);
@@ -173,6 +192,13 @@ export default function Sales() {
     if (!currentBranch) return;
     if (!form.car_id || !form.selling_price) return toast.error("Car and selling price are required");
 
+    if (form.payment_method === "installment" && !form.customer_id) {
+      return toast.error(
+        "Installment sales require a registered customer. " +
+        "Please select or create a customer first."
+      );
+    }
+
     if (editing) {
       const { error } = await supabase.from("sales").update({
         selling_price: Number(form.selling_price),
@@ -200,7 +226,12 @@ export default function Sales() {
         created_by: user?.id ?? null,
       }).select("*, cars(*), customers(*)").single();
       if (error) return toast.error(error.message);
-      toast.success("🎉 Sale recorded — car marked as sold");
+      toast.success("🎉 Sale recorded — car marked as sold", {
+        action: {
+          label: "View Invoice",
+          onClick: () => navigate("/admin/invoices"),
+        },
+      });
 
       // Auto-create Sale Invoice
       await supabase.from("invoices").insert({
@@ -215,6 +246,7 @@ export default function Sales() {
         currency: currentBranch.currency,
         status: form.payment_method === "installment" ? "unpaid" : "paid",
         due_date: form.sale_date,
+        issued_at: new Date().toISOString(),
         created_by: user?.id ?? null,
         snapshot: {
           selling_price: sellingPrice, discount, final_price: finalPrice,
@@ -222,9 +254,44 @@ export default function Sales() {
         },
       });
 
+      // After creating the sale invoice, also create a receipt
+      const { data: carData } = await supabase
+        .from("cars")
+        .select("make, model, year, vin, color, mileage, condition, title_type, code")
+        .eq("id", form.car_id)
+        .single();
+
+      const { data: customerData } = form.customer_id ? await supabase
+        .from("customers")
+        .select("full_name, phone, email, address, code, national_id")
+        .eq("id", form.customer_id)
+        .single() : { data: null };
+
+      await supabase.from("receipts").insert({
+        sale_id: created.id,
+        branch_id: currentBranch.id,
+        amount: finalPrice,
+        amount_paid: form.payment_method === "installment" ? 0 : finalPrice,
+        balance_remaining: form.payment_method === "installment" ? finalPrice : 0,
+        currency: currentBranch.currency ?? "USD",
+        issued_at: new Date().toISOString(),
+        created_by: user?.id ?? null,
+        snapshot: {
+          sale_code: created.code,
+          sale_date: form.sale_date,
+          selling_price: sellingPrice,
+          discount,
+          final_price: finalPrice,
+          payment_method: form.payment_method,
+          notes: form.notes,
+          car: carData ?? {},
+          customer: customerData ?? {},
+        },
+      });
+
       // If installment, open setup dialog
       if (form.payment_method === "installment") {
-        setInstallmentSale({ ...created, final_price: finalPrice });
+        setInstallmentSale({ ...created, final_price: finalPrice, branch_id: currentBranch.id });
       }
     }
 
@@ -244,10 +311,19 @@ export default function Sales() {
       cancelled_by: user?.id ?? null,
     } as any).eq("id", toDelete.id);
     if (error) return toast.error(error.message);
+
+    // Safety backup: revert car status to available (DB trigger also does this)
+    if (toDelete.car_id) {
+      await supabase
+        .from("cars")
+        .update({ status: "available" })
+        .eq("id", toDelete.car_id);
+    }
+
     toast.success("Sale cancelled — car returned, invoice voided");
     setToDelete(null);
     setCancelReason("");
-    load();
+    await load(); // Refresh all stats including summary cards
   }
 
   const selectedCar = cars.find((c) => c.id === form.car_id) ?? (editing ? { ...editing.cars } : null);
@@ -260,7 +336,7 @@ export default function Sales() {
       <div className="space-y-6 max-w-7xl">
         <div className="flex justify-between items-center">
           <div>
-            <h2 className="font-display text-2xl font-bold">Sales</h2>
+            <h2 className="tracking-tight text-2xl font-bold">Sales</h2>
             <p className="text-sm text-muted-foreground">Record, track, and analyze every sale.</p>
           </div>
           <div className="flex gap-2">
@@ -273,14 +349,14 @@ export default function Sales() {
 
         {/* Summary cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label={showCancelled ? "Cancelled" : "Total Sales"} value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
-          <StatCard label="Revenue" value={formatCurrency(summary.revenue, cur)} icon={<Receipt className="w-5 h-5" />} variant="success" />
-          <StatCard label="Total Profit" value={formatCurrency(summary.profit, cur)} icon={<TrendingUp className="w-5 h-5" />} variant="success" />
-          <StatCard label="Total Loss" value={formatCurrency(summary.loss, cur)} icon={<TrendingDown className="w-5 h-5" />} variant={summary.loss > 0 ? "destructive" : "default"} />
+          <StatCard className="glass-card" label={showCancelled ? "Cancelled" : "Total Sales"} value={summary.count} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard className="glass-card" label="Revenue" value={formatCurrency(summary.revenue, cur)} icon={<Receipt className="w-5 h-5" />} variant="success" />
+          <StatCard className="glass-card" label="Total Profit" value={formatCurrency(summary.profit, cur)} icon={<TrendingUp className="w-5 h-5 text-electric" />} variant="success" />
+          <StatCard className="glass-card" label="Total Loss" value={formatCurrency(summary.loss, cur)} icon={<TrendingDown className="w-5 h-5" />} variant={summary.loss > 0 ? "destructive" : "default"} />
         </div>
 
         {/* Filters */}
-        <Card className="p-4">
+        <Card className="p-4 glass-panel border-white/5">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <div className="md:col-span-2 relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -311,38 +387,40 @@ export default function Sales() {
         </Card>
 
         {filtered.length === 0 ? (
-          <Card className="p-12 text-center">
-            <DollarSign className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No sales match your filters.</p>
+          <Card className="p-12 text-center glass-panel border-white/5">
+            <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-4">
+              <DollarSign className="w-10 h-10 text-muted-foreground" />
+            </div>
+            <p className="text-muted-foreground font-medium text-lg">No sales match your filters.</p>
           </Card>
         ) : (
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden glass-panel border-white/5">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Sale ID</TableHead>
-                  <TableHead>Receipt</TableHead>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-right">Final Price</TableHead>
-                  <TableHead className="text-right">Net P/L</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+              <TableHeader className="glass-header">
+                <TableRow className="border-white/10 hover:bg-white/5">
+                  <TableHead className="text-white/70">Sale ID</TableHead>
+                  <TableHead className="text-white/70">Receipt</TableHead>
+                  <TableHead className="text-white/70">Vehicle</TableHead>
+                  <TableHead className="text-white/70">Customer</TableHead>
+                  <TableHead className="text-right text-white/70">Final Price</TableHead>
+                  <TableHead className="text-right text-white/70">Net P/L</TableHead>
+                  <TableHead className="text-white/70">Method</TableHead>
+                  <TableHead className="text-white/70">Date</TableHead>
+                  <TableHead className="text-right text-white/70">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((s) => {
                   const profit = profitOf(s);
                   return (
-                    <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/admin/sales/${s.id}`)}>
-                      <TableCell className="font-mono text-xs">{s.code ?? "—"}</TableCell>
+                    <TableRow key={s.id} className="cursor-pointer border-white/5 hover:bg-white/[0.03] transition-colors" onClick={() => navigate(`/admin/sales/${s.id}`)}>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{s.code ?? "—"}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{receiptBySale[s.id] ?? "—"}</TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium text-white group-hover:text-electric transition-colors">
                         {s.cars ? `${s.cars.year} ${s.cars.make} ${s.cars.model}` : "—"}
                       </TableCell>
-                      <TableCell>{s.customers?.full_name ?? <span className="text-muted-foreground">Walk-in</span>}</TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{formatCurrency(s.final_price, cur)}</TableCell>
+                      <TableCell>{s.customers?.full_name ?? <span className="text-muted-foreground text-xs uppercase tracking-widest">Walk-in</span>}</TableCell>
+                      <TableCell className="text-right font-mono font-medium text-electric neon-glow">{formatCurrency(s.final_price, cur)}</TableCell>
                       <TableCell className={`text-right font-mono ${profit >= 0 ? "text-success" : "text-destructive"}`}>
                         {formatCurrency(profit, cur)}
                       </TableCell>
@@ -423,6 +501,11 @@ export default function Sales() {
                   ))}
                 </SelectContent>
               </Select>
+              {form.payment_method === "installment" && !form.customer_id && (
+                <p className="text-xs text-destructive mt-1">
+                  ⚠️ Installment sales require a registered customer
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

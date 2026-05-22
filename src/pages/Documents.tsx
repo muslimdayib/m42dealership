@@ -107,6 +107,11 @@ export default function Documents() {
       supabase.from("customers").select("id, full_name").order("full_name"),
       supabase.from("document_categories").select("*").order("name"),
     ]);
+    if ((d as any).error) {
+      toast.error("Failed to load documents: " + (d as any).error.message);
+      setLoading(false);
+      return;
+    }
     setDocs((d.data as any) ?? []);
     setCars(((c as any).data) ?? []);
     setCustomers((cu.data as any) ?? []);
@@ -315,7 +320,7 @@ export default function Documents() {
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center">
             <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-display text-xl font-semibold mb-1">No documents</h3>
+            <h3 className="tracking-tight text-xl font-semibold mb-1">No documents</h3>
             <p className="text-muted-foreground mb-4">Upload titles, licenses, contracts, certificates, and more.</p>
             <Button variant="premium" onClick={() => { reset(); setOpen(true); }}>
               <Upload className="w-4 h-4" /> Upload first document

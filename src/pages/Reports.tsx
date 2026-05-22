@@ -35,6 +35,7 @@ export default function Reports() {
   const [sales, setSales] = useState<any[]>([]);
   const [bizExpenses, setBizExpenses] = useState<any[]>([]);
   const [carExpenses, setCarExpenses] = useState<any[]>([]);
+  const [repairs, setRepairs] = useState<any[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -56,14 +57,16 @@ export default function Reports() {
 
   async function loadAllTime() {
     if (!currentBranch) return;
-    const [s, b, c] = await Promise.all([
-      supabase.from("sales").select("final_price, selling_price, discount").eq("branch_id", currentBranch.id),
+    const [s, b, c, r] = await Promise.all([
+      supabase.from("sales").select("final_price, selling_price, discount").eq("branch_id", currentBranch.id).eq("status", "active"),
       supabase.from("business_expenses").select("amount").eq("branch_id", currentBranch.id),
       supabase.from("car_expenses").select("amount, cars!inner(branch_id)").eq("cars.branch_id", currentBranch.id),
+      supabase.from("repairs").select("total_cost, cars!inner(branch_id)").eq("cars.branch_id", currentBranch.id).eq("status", "completed"),
     ]);
     const rev = (s.data ?? []).reduce((t: number, r: any) => t + Number(r.final_price ?? (Number(r.selling_price ?? 0) - Number(r.discount ?? 0))), 0);
     const exp = (b.data ?? []).reduce((t: number, r: any) => t + Number(r.amount), 0)
-              + (c.data ?? []).reduce((t: number, r: any) => t + Number(r.amount), 0);
+              + (c.data ?? []).reduce((t: number, r: any) => t + Number(r.amount), 0)
+              + (r.data ?? []).reduce((t: number, r: any) => t + Number(r.total_cost ?? 0), 0);
     setAllRevenue(rev);
     setAllExpenses(exp);
   }
@@ -71,10 +74,11 @@ export default function Reports() {
   async function load() {
     if (!currentBranch) return;
     setLoading(true);
-    const [s, b, ce, cu, ap] = await Promise.all([
+    const [s, b, ce, repairsRes, cu, ap] = await Promise.all([
       supabase.from("sales")
         .select("*, cars(make, model, year, purchase_price), customers(full_name)")
         .eq("branch_id", currentBranch.id)
+        .eq("status", "active")
         .gte("sale_date", from).lte("sale_date", to)
         .order("sale_date"),
       supabase.from("business_expenses")
@@ -85,6 +89,12 @@ export default function Reports() {
         .select("amount, expense_date, cars!inner(branch_id)")
         .eq("cars.branch_id", currentBranch.id)
         .gte("expense_date", from).lte("expense_date", to),
+      supabase.from("repairs")
+        .select("car_id, total_cost, repair_date, cars!inner(branch_id)")
+        .eq("cars.branch_id", currentBranch.id)
+        .eq("status", "completed")
+        .gte("repair_date", from)
+        .lte("repair_date", to),
       supabase.from("customers")
         .select("id, created_at")
         .eq("branch_id", currentBranch.id)
@@ -97,6 +107,7 @@ export default function Reports() {
     setSales(s.data ?? []);
     setBizExpenses(b.data ?? []);
     setCarExpenses(ce.data ?? []);
+    setRepairs(repairsRes.data ?? []);
     setCustomers(cu.data ?? []);
     setAppointments(ap.data ?? []);
     setLoading(false);
@@ -106,12 +117,14 @@ export default function Reports() {
 
   const totals = useMemo(() => {
     const revenue = sales.reduce((t, r) => t + Number(r.final_price ?? 0), 0);
+    const purchaseCosts = sales.reduce((t, r) => t + Number(r.cars?.purchase_price ?? 0), 0);
     const bizExp = bizExpenses.reduce((t, r) => t + Number(r.amount), 0);
     const carExp = carExpenses.reduce((t, r) => t + Number(r.amount), 0);
-    const expenses = bizExp + carExp;
-    const profit = revenue - expenses;
-    return { revenue, expenses, bizExp, carExp, profit };
-  }, [sales, bizExpenses, carExpenses]);
+    const repairCosts = repairs.reduce((t, r) => t + Number(r.total_cost ?? 0), 0);
+    const expenses = bizExp + carExp + repairCosts;
+    const profit = revenue - purchaseCosts - expenses;
+    return { revenue, expenses, bizExp, carExp, repairCosts, purchaseCosts, profit };
+  }, [sales, bizExpenses, carExpenses, repairs]);
 
   // Time series buckets
   const series = useMemo(() => {
@@ -137,8 +150,9 @@ export default function Reports() {
     sales.forEach((r) => { const k = keyOf(new Date(r.sale_date)); const b = buckets.get(k); if (b) b.revenue += Number(r.final_price ?? 0); });
     bizExpenses.forEach((r) => { const k = keyOf(new Date(r.expense_date)); const b = buckets.get(k); if (b) b.expenses += Number(r.amount); });
     carExpenses.forEach((r) => { const k = keyOf(new Date(r.expense_date)); const b = buckets.get(k); if (b) b.expenses += Number(r.amount); });
+    repairs.forEach((r) => { const k = keyOf(new Date(r.repair_date)); const b = buckets.get(k); if (b) b.expenses += Number(r.total_cost ?? 0); });
     return [...buckets.values()].map((b) => ({ ...b, profit: b.revenue - b.expenses }));
-  }, [sales, bizExpenses, carExpenses, from, to]);
+  }, [sales, bizExpenses, carExpenses, repairs, from, to]);
 
   // Expense category breakdown
   const expenseBreakdown = useMemo(() => {
@@ -148,8 +162,9 @@ export default function Reports() {
       m.set(k, (m.get(k) ?? 0) + Number(r.amount));
     });
     if (totals.carExp > 0) m.set("Car Expenses", totals.carExp);
+    if (totals.repairCosts > 0) m.set("Repairs", totals.repairCosts);
     return [...m.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [bizExpenses, totals.carExp]);
+  }, [bizExpenses, totals.carExp, totals.repairCosts]);
 
   // Top cars and customers
   const topCars = useMemo(() => {
@@ -184,15 +199,15 @@ export default function Reports() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 print:hidden">
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Revenue (all time)</p>
-            <p className="font-display text-2xl font-bold text-primary">{formatCurrency(allRevenue, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-primary">{formatCurrency(allRevenue, currency)}</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Expenses (all time)</p>
-            <p className="font-display text-2xl font-bold text-warning">{formatCurrency(allExpenses, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-warning">{formatCurrency(allExpenses, currency)}</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Net Profit (all time)</p>
-            <p className={`font-display text-2xl font-bold ${allRevenue - allExpenses >= 0 ? "text-success" : "text-destructive"}`}>
+            <p className={`tracking-tight text-2xl font-bold ${allRevenue - allExpenses >= 0 ? "text-success" : "text-destructive"}`}>
               {formatCurrency(allRevenue - allExpenses, currency)}
             </p>
           </Card>
@@ -222,7 +237,7 @@ export default function Reports() {
         </div>
 
         <div className="hidden print:block">
-          <h1 className="font-display text-3xl font-bold">{currentBranch?.name} — Financial Report</h1>
+          <h1 className="tracking-tight text-3xl font-bold">{currentBranch?.name} — Financial Report</h1>
           <p className="text-sm text-muted-foreground">{formatDate(from)} → {formatDate(to)}</p>
         </div>
 
@@ -230,17 +245,17 @@ export default function Reports() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase">Revenue</p>
-            <p className="font-display text-2xl font-bold text-primary">{formatCurrency(totals.revenue, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-primary">{formatCurrency(totals.revenue, currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">{sales.length} sales</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase">Expenses</p>
-            <p className="font-display text-2xl font-bold text-warning">{formatCurrency(totals.expenses, currency)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Biz {formatCurrency(totals.bizExp, currency)} · Car {formatCurrency(totals.carExp, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-warning">{formatCurrency(totals.expenses, currency)}</p>
+            <p className="text-xs text-muted-foreground mt-1">Biz {formatCurrency(totals.bizExp, currency)} · Car {formatCurrency(totals.carExp, currency)} · Repairs {formatCurrency(totals.repairCosts, currency)}</p>
           </Card>
           <Card className={`p-5 border ${totals.profit >= 0 ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}>
             <p className="text-xs text-muted-foreground uppercase flex items-center gap-1">{totals.profit >= 0 ? <TrendingUp className="w-3 h-3 text-success" /> : <TrendingDown className="w-3 h-3 text-destructive" />}Net Profit</p>
-            <p className={`font-display text-2xl font-bold ${totals.profit >= 0 ? "text-success" : "text-destructive"}`}>
+            <p className={`tracking-tight text-2xl font-bold ${totals.profit >= 0 ? "text-success" : "text-destructive"}`}>
               {formatCurrency(totals.profit, currency)}
             </p>
           </Card>
@@ -253,7 +268,7 @@ export default function Reports() {
 
         {/* Revenue vs Expenses */}
         <Card className="p-5">
-          <h3 className="font-display text-lg font-semibold mb-3">Revenue vs Expenses</h3>
+          <h3 className="tracking-tight text-lg font-semibold mb-3">Revenue vs Expenses</h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series}>
@@ -272,7 +287,7 @@ export default function Reports() {
         {/* Profit trend + expense breakdown */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-5">
-            <h3 className="font-display text-lg font-semibold mb-3">Net Profit Trend</h3>
+            <h3 className="tracking-tight text-lg font-semibold mb-3">Net Profit Trend</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series}>
@@ -286,7 +301,7 @@ export default function Reports() {
             </div>
           </Card>
           <Card className="p-5">
-            <h3 className="font-display text-lg font-semibold mb-3">Expense Breakdown</h3>
+            <h3 className="tracking-tight text-lg font-semibold mb-3">Expense Breakdown</h3>
             {expenseBreakdown.length === 0 ? (
               <p className="text-sm text-muted-foreground">No expenses in this range.</p>
             ) : (
@@ -307,7 +322,7 @@ export default function Reports() {
         {/* Top lists */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-5">
-            <h3 className="font-display text-lg font-semibold mb-3">Top 5 Cars Sold</h3>
+            <h3 className="tracking-tight text-lg font-semibold mb-3">Top 5 Cars Sold</h3>
             {topCars.length === 0 ? <p className="text-sm text-muted-foreground">No sales.</p> : (
               <ul className="divide-y divide-border">
                 {topCars.map((c, i) => (
@@ -320,7 +335,7 @@ export default function Reports() {
             )}
           </Card>
           <Card className="p-5">
-            <h3 className="font-display text-lg font-semibold mb-3">Top 5 Customers</h3>
+            <h3 className="tracking-tight text-lg font-semibold mb-3">Top 5 Customers</h3>
             {topCustomers.length === 0 ? <p className="text-sm text-muted-foreground">No sales.</p> : (
               <ul className="divide-y divide-border">
                 {topCustomers.map((c, i) => (
@@ -339,12 +354,12 @@ export default function Reports() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Card className="p-5 border-success/40 bg-success/5">
               <p className="text-xs uppercase text-muted-foreground flex items-center gap-1"><Trophy className="w-3 h-3 text-success" /> Best period</p>
-              <p className="font-display text-xl font-semibold">{bestMonth.label}</p>
+              <p className="tracking-tight text-xl font-semibold">{bestMonth.label}</p>
               <p className="font-mono font-bold text-success">{formatCurrency(bestMonth.profit, currency)}</p>
             </Card>
             <Card className="p-5 border-destructive/40 bg-destructive/5">
               <p className="text-xs uppercase text-muted-foreground flex items-center gap-1"><AlertTriangle className="w-3 h-3 text-destructive" /> Worst period</p>
-              <p className="font-display text-xl font-semibold">{worstMonth.label}</p>
+              <p className="tracking-tight text-xl font-semibold">{worstMonth.label}</p>
               <p className="font-mono font-bold text-destructive">{formatCurrency(worstMonth.profit, currency)}</p>
             </Card>
           </div>

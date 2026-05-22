@@ -134,7 +134,7 @@ export default function Employees() {
       <div className="space-y-6 max-w-7xl">
         <div className="flex justify-between items-center flex-wrap gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold">Human Resources</h2>
+            <h2 className="tracking-tight text-2xl font-bold">Human Resources</h2>
             <p className="text-sm text-muted-foreground">Staff, attendance, salaries, leave & performance.</p>
           </div>
           <Button variant="premium" onClick={() => setOpen(true)}><Plus className="w-4 h-4" /> New Employee</Button>

@@ -174,7 +174,7 @@ export default function Budgets() {
               <p className="text-xs text-muted-foreground">Total Income</p>
               <TrendingUp className="w-4 h-4 text-success" />
             </div>
-            <p className="font-display text-2xl font-bold text-success">{formatCurrency(income, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-success">{formatCurrency(income, currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">Car sales for period</p>
           </Card>
           <Card className="p-4">
@@ -182,7 +182,7 @@ export default function Budgets() {
               <p className="text-xs text-muted-foreground">Total Spent</p>
               <TrendingDown className="w-4 h-4 text-destructive" />
             </div>
-            <p className="font-display text-2xl font-bold text-destructive">{formatCurrency(totals.totalSpent, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold text-destructive">{formatCurrency(totals.totalSpent, currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">Business expenses</p>
           </Card>
           <Card className="p-4">
@@ -190,12 +190,12 @@ export default function Budgets() {
               <p className="text-xs text-muted-foreground">Total Budget</p>
               <Wallet className="w-4 h-4 text-primary" />
             </div>
-            <p className="font-display text-2xl font-bold">{formatCurrency(totals.totalBudget, currency)}</p>
+            <p className="tracking-tight text-2xl font-bold">{formatCurrency(totals.totalBudget, currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">{budgets.length} categories</p>
           </Card>
           <Card className={`p-4 ${profit >= 0 ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}>
             <p className="text-xs text-muted-foreground">Net Profit / Loss</p>
-            <p className={`font-display text-2xl font-bold ${profit >= 0 ? "text-success" : "text-destructive"}`}>
+            <p className={`tracking-tight text-2xl font-bold ${profit >= 0 ? "text-success" : "text-destructive"}`}>
               {formatCurrency(profit, currency)}
             </p>
             <p className="text-xs text-muted-foreground mt-1">{profit >= 0 ? "Income − Expenses" : "Operating at a loss"}</p>

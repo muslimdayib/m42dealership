@@ -39,13 +39,13 @@ export default function Expenses() {
       <div className="space-y-6 max-w-7xl">
         <Card className="p-6 bg-gradient-surface">
           <p className="text-sm text-muted-foreground">All-branch expense total</p>
-          <p className="font-display text-4xl font-bold text-warning">{formatCurrency(grandTotal, currentBranch?.currency)}</p>
+          <p className="tracking-tight text-4xl font-bold text-warning">{formatCurrency(grandTotal, currentBranch?.currency)}</p>
           <p className="text-xs text-muted-foreground mt-1">Add expenses from each car's detail page.</p>
         </Card>
 
         {byCategory.length > 0 && (
           <Card className="p-6">
-            <h3 className="font-display text-lg font-semibold mb-3">By Category</h3>
+            <h3 className="tracking-tight text-lg font-semibold mb-3">By Category</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {byCategory.map((c) => (
                 <div key={c.name} className="p-3 rounded-md border border-border">

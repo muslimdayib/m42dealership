@@ -24,19 +24,12 @@ interface Props {
   currency?: string;
 }
 
-type ExpenseLine = {
-  id: string;
-  description: string | null;
-  amount: number;
-  expense_date: string;
-  category_name?: string | null;
-};
+
 
 export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency = "USD" }: Props) {
   const [loading, setLoading] = useState(true);
   const [receipt, setReceipt] = useState<any | null>(null);
   const [settings, setSettings] = useState<Settings>({});
-  const [expenses, setExpenses] = useState<ExpenseLine[]>([]);
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -71,27 +64,6 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
         s = data;
       }
       setSettings(s ?? {});
-
-      // Fetch linked car expenses for cost breakdown
-      const carId = r?.snapshot?.car?.id;
-      if (carId) {
-        const { data: exp } = await supabase
-          .from("car_expenses")
-          .select("id, description, amount, expense_date, category_id, expense_categories(name)")
-          .eq("car_id", carId)
-          .order("expense_date", { ascending: true });
-        setExpenses(
-          (exp ?? []).map((e: any) => ({
-            id: e.id,
-            description: e.description,
-            amount: Number(e.amount ?? 0),
-            expense_date: e.expense_date,
-            category_name: e.expense_categories?.name ?? null,
-          }))
-        );
-      } else {
-        setExpenses([]);
-      }
       setLoading(false);
     })();
   }, [open, receiptId, saleId]);
@@ -140,7 +112,7 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-3">
-            <span>{receipt?.code ?? "Receipt"}</span>
+            <span>Customer Invoice — {receipt?.code ?? "Receipt"}</span>
             <div className="flex gap-2 no-print mr-8">
               <Button size="sm" variant="outline" onClick={handlePrint}><Printer className="w-4 h-4" /> Print</Button>
               <Button size="sm" variant="outline" onClick={handleDownloadPdf}><Download className="w-4 h-4" /> PDF</Button>
@@ -157,7 +129,7 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
           <div className="py-8 text-center text-muted-foreground">No receipt found for this sale.</div>
         ) : (
           <div ref={printRef}>
-            <ReceiptBody receipt={receipt} settings={settings} currency={currency} expenses={expenses} />
+            <ReceiptBody receipt={receipt} settings={settings} currency={currency} />
           </div>
         )}
       </DialogContent>
@@ -165,7 +137,7 @@ export function ReceiptDialog({ open, onOpenChange, receiptId, saleId, currency 
   );
 }
 
-function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; settings: Settings; currency: string; expenses: ExpenseLine[] }) {
+function ReceiptBody({ receipt, settings, currency }: { receipt: any; settings: Settings; currency: string }) {
   const snap = receipt.snapshot ?? {};
   const car = snap.car ?? {};
   const cust = snap.customer ?? {};
@@ -184,7 +156,7 @@ function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; 
             <img src={settings.logo_url} alt="logo" className="w-16 h-16 object-contain rounded" />
           )}
           <div>
-            <h1 className="text-2xl font-bold">{settings.business_name ?? "Taaj Motors"}</h1>
+            <h1 className="text-2xl font-bold">{settings.business_name ?? "M42 Motors"}</h1>
             {settings.address && <p className="text-sm text-gray-600">{settings.address}</p>}
             <p className="text-sm text-gray-600">
               {settings.phone}{settings.phone && settings.email ? " · " : ""}{settings.email}
@@ -192,7 +164,7 @@ function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; 
           </div>
         </div>
         <div className="text-right">
-          <div className="text-xs uppercase tracking-wider text-gray-500">Receipt</div>
+          <div className="text-xs uppercase tracking-wider text-gray-500">Customer Invoice</div>
           <div className="text-xl font-mono font-bold">{receipt.code}</div>
           <div className="text-xs text-gray-600 mt-1">Sale ref: {snap.sale_code ?? "—"}</div>
           <div className="text-xs text-gray-600">Date: {formatDate(snap.sale_date)}</div>
@@ -241,60 +213,6 @@ function ReceiptBody({ receipt, settings, currency, expenses }: { receipt: any; 
         </table>
       </div>
 
-      {/* Cost breakdown — purchase + linked car expenses */}
-      {(() => {
-        const purchasePrice = Number(car.purchase_price ?? 0);
-        const expensesTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-        const totalCost = purchasePrice + expensesTotal;
-        const netProfit = finalPrice - totalCost;
-        return (
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700 border-b border-gray-200 pb-1 mb-3">
-              Cost Breakdown
-            </h3>
-            <table className="w-full text-sm">
-              <tbody>
-                <tr>
-                  <td className="py-1.5 text-gray-600">Vehicle Purchase Price</td>
-                  <td className="py-1.5 text-right font-mono">{formatCurrency(purchasePrice, currency)}</td>
-                </tr>
-                {expenses.length > 0 && (
-                  <tr>
-                    <td colSpan={2} className="pt-3 pb-1 text-xs uppercase tracking-wide text-gray-500">
-                      Linked Car Expenses
-                    </td>
-                  </tr>
-                )}
-                {expenses.map((e) => (
-                  <tr key={e.id} className="border-t border-gray-100">
-                    <td className="py-1.5 text-gray-700">
-                      <div>{e.category_name ?? "Expense"}{e.description ? ` — ${e.description}` : ""}</div>
-                      <div className="text-xs text-gray-400">{formatDate(e.expense_date)}</div>
-                    </td>
-                    <td className="py-1.5 text-right font-mono">{formatCurrency(e.amount, currency)}</td>
-                  </tr>
-                ))}
-                {expenses.length > 0 && (
-                  <tr className="border-t border-gray-200">
-                    <td className="py-1.5 text-gray-600">Expenses Subtotal</td>
-                    <td className="py-1.5 text-right font-mono">{formatCurrency(expensesTotal, currency)}</td>
-                  </tr>
-                )}
-                <tr className="border-t border-gray-300">
-                  <td className="py-2 font-semibold">Total Cost</td>
-                  <td className="py-2 text-right font-mono font-bold">{formatCurrency(totalCost, currency)}</td>
-                </tr>
-                <tr className="border-t border-gray-300">
-                  <td className="py-2 font-semibold">Net {netProfit >= 0 ? "Profit" : "Loss"}</td>
-                  <td className={`py-2 text-right font-mono font-bold ${netProfit >= 0 ? "text-green-700" : "text-red-700"}`}>
-                    {formatCurrency(netProfit, currency)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        );
-      })()}
 
       {snap.notes && (
         <div className="mt-4 text-sm">

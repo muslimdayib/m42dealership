@@ -4,10 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -19,17 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/contexts/BranchContext";
 import { Plus, Search, Users, UserPlus, Repeat, Crown, Eye, Trash2, ArrowUpDown, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { CustomerEditDialog } from "@/components/CustomerEditDialog";
-
-const schema = z.object({
-  full_name: z.string().trim().min(1, "Name required").max(100),
-  email: z.string().trim().email().max(255).optional().or(z.literal("")),
-  phone: z.string().trim().max(30).optional(),
-  address: z.string().trim().max(300).optional(),
-  national_id: z.string().trim().max(60).optional(),
-  notes: z.string().trim().max(2000).optional(),
-});
 
 export type TagKey = "new" | "returning" | "vip";
 
@@ -78,7 +65,6 @@ export default function Customers() {
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ full_name: "", email: "", phone: "", address: "", national_id: "", notes: "" });
   const [toDelete, setToDelete] = useState<any | null>(null);
   const [toEdit, setToEdit] = useState<any | null>(null);
 
@@ -98,27 +84,7 @@ export default function Customers() {
     setSalesByCustomer(counts);
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    try { schema.parse(form); } catch (err: any) {
-      return toast.error(err.errors?.[0]?.message ?? "Invalid input");
-    }
-    const { error } = await supabase.from("customers").insert({
-      branch_id: currentBranch?.id ?? null,
-      full_name: form.full_name.trim(),
-      email: form.email.trim() || null,
-      phone: form.phone.trim() || null,
-      address: form.address.trim() || null,
-      national_id: form.national_id.trim() || null,
-      notes: form.notes.trim() || null,
-      created_by: user?.id ?? null,
-    } as any);
-    if (error) return toast.error(error.message);
-    toast.success("Customer added");
-    setOpen(false);
-    setForm({ full_name: "", email: "", phone: "", address: "", national_id: "", notes: "" });
-    load();
-  }
+
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -249,24 +215,15 @@ export default function Customers() {
         )}
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Add Customer</DialogTitle></DialogHeader>
-          <form onSubmit={save} className="space-y-3">
-            <div className="space-y-1.5"><Label>Full Name *</Label><Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-              <div className="space-y-1.5"><Label>Phone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-              <div className="space-y-1.5"><Label>National ID / Passport</Label><Input value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value })} /></div>
-            </div>
-            <div className="space-y-1.5"><Label>Notes</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} /></div>
-            <DialogFooter><Button type="submit" variant="premium">Save</Button></DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CustomerEditDialog
+        customer={toEdit}
+        open={open || !!toEdit}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) setToEdit(null);
+        }}
+        onSaved={load}
+      />
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
@@ -286,15 +243,6 @@ export default function Customers() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <CustomerEditDialog
-        customer={toEdit}
-        open={!!toEdit}
-        onOpenChange={(o) => !o && setToEdit(null)}
-        onSaved={(updated) => {
-          setList((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
-        }}
-      />
     </AppLayout>
   );
 }

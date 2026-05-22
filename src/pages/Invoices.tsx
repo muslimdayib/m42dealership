@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { useLocation, Link } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,8 +10,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useBranch } from "@/contexts/BranchContext";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { FileText, Search, Eye } from "lucide-react";
+import { FileText, Search, Eye, ExternalLink, DollarSign, TrendingUp, AlertTriangle, Ban } from "lucide-react";
 import { InvoiceDialog } from "@/components/InvoiceDialog";
+import { StatCard } from "@/components/StatCard";
 
 const TYPE_LABEL: Record<string, string> = {
   sale: "Sale", installment: "Installment", repair: "Repair", service: "Service", proforma: "Proforma",
@@ -23,21 +25,54 @@ export default function Invoices() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [target, setTarget] = useState<string | null>(null);
+  const [showVoided, setShowVoided] = useState(false);
+  const location = useLocation();
+  const [target, setTarget] = useState<string | null>(location.state?.targetId ?? null);
+
+  useEffect(() => {
+    if (location.state?.targetId) {
+      setTarget(location.state.targetId);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state?.targetId]);
 
   useEffect(() => { if (currentBranch) load(); }, [currentBranch?.id]);
+
+  const isFormOpen = useRef(false);
+  useEffect(() => {
+    isFormOpen.current = !!target;
+  }, [target]);
+
+  // Realtime: auto-reload when invoices or sales change
+  useEffect(() => {
+    if (!currentBranch) return;
+    const channel = supabase
+      .channel("invoices-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "invoices" }, () => {
+        if (!isFormOpen.current) {
+          load();
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "sales" }, () => {
+        if (!isFormOpen.current) {
+          load();
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [currentBranch?.id]);
 
   async function load() {
     if (!currentBranch) return;
     const { data } = await supabase
       .from("invoices")
       .select("*, customers(full_name), cars(make, model, year)")
-      .eq("branch_id", currentBranch.id)
       .order("issued_at", { ascending: false });
     setRows(data ?? []);
   }
 
   const filtered = useMemo(() => rows.filter((r) => {
+    if (!showVoided && r.status === "void") return false;
     if (typeFilter !== "all" && r.type !== typeFilter) return false;
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (search.trim()) {
@@ -45,14 +80,37 @@ export default function Invoices() {
       if (!`${r.code} ${r.customers?.full_name ?? ""}`.toLowerCase().includes(q)) return false;
     }
     return true;
-  }), [rows, search, typeFilter, statusFilter]);
+  }), [rows, search, typeFilter, statusFilter, showVoided]);
+
+  const summary = useMemo(() => {
+    const paid = rows.filter(r => r.status === "paid").reduce((s, r) => s + Number(r.amount ?? 0), 0);
+    const unpaid = rows.filter(r => r.status === "unpaid" || r.status === "partial").reduce((s, r) => s + Number(r.balance ?? r.amount ?? 0), 0);
+    const voided = rows.filter(r => r.status === "void").reduce((s, r) => s + Number(r.amount ?? 0), 0);
+    return { total: rows.length, paid, unpaid, voided };
+  }, [rows]);
 
   return (
     <AppLayout title="Invoices">
       <div className="space-y-6 max-w-7xl">
-        <div>
-          <h2 className="font-display text-2xl font-bold">Invoices</h2>
-          <p className="text-sm text-muted-foreground">All sales, installment, repair, service, and proforma invoices.</p>
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="tracking-tight text-2xl font-bold">Invoices</h2>
+            <p className="text-sm text-muted-foreground">All sales, installment, repair, service, and proforma invoices.</p>
+          </div>
+          <Button 
+            variant={showVoided ? "secondary" : "outline"} 
+            size="sm"
+            onClick={() => setShowVoided(!showVoided)}
+          >
+            {showVoided ? "Hide Cancelled" : "Show Cancelled"}
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Total Invoices" value={summary.total} icon={<FileText className="w-5 h-5" />} />
+          <StatCard label="Paid" value={formatCurrency(summary.paid, cur)} icon={<TrendingUp className="w-5 h-5 text-success" />} variant="success" />
+          <StatCard label="Unpaid / Partial" value={formatCurrency(summary.unpaid, cur)} icon={<AlertTriangle className="w-5 h-5 text-warning" />} variant={summary.unpaid > 0 ? "warning" : "default"} />
+          <StatCard label="Void" value={formatCurrency(summary.voided, cur)} icon={<Ban className="w-5 h-5" />} />
         </div>
 
         <Card className="p-4">
@@ -75,6 +133,7 @@ export default function Invoices() {
                 <SelectItem value="paid">Paid</SelectItem>
                 <SelectItem value="partial">Partial</SelectItem>
                 <SelectItem value="unpaid">Unpaid</SelectItem>
+                <SelectItem value="void">Void</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -111,9 +170,18 @@ export default function Invoices() {
                     <TableCell className="text-sm">{formatDate(r.issued_at)}</TableCell>
                     <TableCell><StatusBadge status={r.status} /></TableCell>
                     <TableCell>
-                      <Button size="icon" variant="ghost" onClick={() => setTarget(r.id)}>
-                        <Eye className="w-4 h-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        {r.sale_id && (
+                          <Button size="icon" variant="ghost" asChild title="View Sale">
+                            <Link to={`/admin/sales/${r.sale_id}`}>
+                              <ExternalLink className="w-4 h-4" />
+                            </Link>
+                          </Button>
+                        )}
+                        <Button size="icon" variant="ghost" onClick={() => setTarget(r.id)} title="View Invoice">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

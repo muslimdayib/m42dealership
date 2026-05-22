@@ -10,6 +10,8 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Car, Loader2 } from "lucide-react";
 import { z } from "zod";
+import { motion } from "framer-motion";
+import { CinematicBackground } from "@/components/CinematicBackground";
 
 const emailSchema = z.string().trim().email("Invalid email").max(255);
 const passwordSchema = z.string().min(8, "Min 8 characters").max(72);
@@ -63,20 +65,35 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-gold shadow-gold mb-4">
-            <Car className="w-8 h-8 text-primary-foreground" strokeWidth={2.5} />
-          </div>
-          <h1 className="font-display text-4xl font-bold text-gold mb-2">M42 Motors</h1>
-          <p className="text-muted-foreground">Dealership Management System</p>
+    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-matte">
+      <CinematicBackground />
+
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="w-full max-w-md relative z-10"
+      >
+        <div className="text-center mb-10">
+          <motion.div 
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.2, duration: 0.5 }}
+            className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-electric/10 border border-electric/30 shadow-[0_0_30px_rgba(0,240,255,0.2)] mb-6 animate-glow relative overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-tr from-electric/20 to-transparent"></div>
+            <Car className="w-10 h-10 text-electric relative z-10" strokeWidth={2} />
+          </motion.div>
+          <h1 className="text-4xl font-display font-medium tracking-tight text-white mb-3 neon-glow">M42 Motors</h1>
+          <p className="text-electric/70 font-medium tracking-widest uppercase text-xs">Dealership Command Center</p>
         </div>
 
-        <Card className="p-6 glass shadow-elegant">
-          <h2 className="font-display text-2xl font-semibold mb-1">Sign In</h2>
-          <p className="text-sm text-muted-foreground mb-5">
-            Staff access only. Contact an administrator for an account.
+        <Card className="p-8 glass-panel border-white/10 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-electric to-transparent opacity-50"></div>
+          
+          <h2 className="text-2xl font-display font-medium text-white tracking-tight mb-2">Welcome Back</h2>
+          <p className="text-sm text-muted-foreground mb-8">
+            Enter your credentials to access the dealership system.
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -88,7 +105,7 @@ export default function Auth() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
-            <Button type="submit" variant="premium" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Sign In"}
             </Button>
           </form>
@@ -100,7 +117,7 @@ export default function Auth() {
             </div>
           </div>
 
-          <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
+          <Button variant="outline" className="w-full bg-white/5 border-white/10 hover:bg-white/10 hover:text-white transition-all text-muted-foreground" onClick={handleGoogle} disabled={loading}>
             <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -110,7 +127,7 @@ export default function Auth() {
             Continue with Google
           </Button>
         </Card>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -19,15 +19,15 @@ export function StatCard({ label, value, icon, trend, variant = "default" }: Sta
   }[variant];
 
   return (
-    <Card className="p-6 bg-gradient-surface border-border shadow-card hover:shadow-elegant transition-all">
+    <Card className="p-6 bg-card border-border card-hover">
       <div className="flex items-start justify-between mb-4">
-        <p className="text-sm text-muted-foreground font-medium">{label}</p>
-        <div className={cn("w-10 h-10 rounded-lg bg-secondary flex items-center justify-center", variantClass)}>
+        <p className="text-sm text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
+        <div className={cn("w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shadow-sm", variantClass)}>
           {icon}
         </div>
       </div>
       <div className="space-y-1">
-        <p className="font-display text-3xl font-bold tracking-tight">{value}</p>
+        <p className="font-display text-4xl font-bold tracking-tight">{value}</p>
         {trend && <p className="text-xs text-muted-foreground">{trend}</p>}
       </div>
     </Card>

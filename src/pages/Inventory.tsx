@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { Plus, Search, Car as CarIcon, Pencil, Trash2, Eye, LayoutGrid, List } f
 import { formatCurrency } from "@/lib/format";
 import { CarFormDialog } from "@/components/CarFormDialog";
 import { toast } from "sonner";
+import { type CarStatus, STATUS_BADGE_VARIANT } from "@/lib/vehicle-status";
 
 interface CarRow {
   id: string;
@@ -27,7 +28,7 @@ interface CarRow {
   year: number;
   vin: string | null;
   color: string | null;
-  status: "available" | "reserved" | "sold";
+  status: CarStatus;
   purchase_price: number;
   selling_price: number | null;
   minimum_price: number | null;
@@ -36,6 +37,7 @@ interface CarRow {
   engine_type: string | null;
   condition: string;
   title_type: string;
+  source_type: string | null;
   auction_source: string | null;
   arrival_date: string | null;
   shipping_details: string | null;
@@ -43,11 +45,13 @@ interface CarRow {
   car_images: { image_url: string; is_primary: boolean; storage_path: string | null }[];
 }
 
-const statusVariant: Record<string, "default" | "secondary" | "destructive"> = {
-  available: "default",
-  reserved: "secondary",
-  sold: "destructive",
+const SOURCE_BADGE: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  auction: { label: "Auction", variant: "default" },
+  dealer: { label: "Dealer", variant: "secondary" },
+  private: { label: "Private", variant: "outline" },
 };
+
+const statusVariant = STATUS_BADGE_VARIANT;
 
 export default function Inventory() {
   const { currentBranch } = useBranch();
@@ -60,8 +64,30 @@ export default function Inventory() {
   const [view, setView] = useState<"grid" | "table">("table");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const isFormOpen = useRef(false);
+  useEffect(() => {
+    isFormOpen.current = open || !!deletingId;
+  }, [open, deletingId]);
+
   useEffect(() => {
     if (currentBranch) load();
+  }, [currentBranch?.id]);
+
+  // Realtime sync: auto-reload when car rows change (e.g. sale trigger marks car as sold)
+  useEffect(() => {
+    if (!currentBranch) return;
+    const channel = supabase
+      .channel("inventory-sync")
+      .on("postgres_changes",
+        { event: "*", schema: "public", table: "cars" },
+        () => {
+          if (!isFormOpen.current) {
+            load();
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, [currentBranch?.id]);
 
   async function load() {
@@ -134,35 +160,38 @@ export default function Inventory() {
         {loading ? (
           <p className="text-muted-foreground">Loading inventory…</p>
         ) : filtered.length === 0 ? (
-          <Card className="p-12 text-center bg-card">
-            <CarIcon className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-display text-xl font-semibold mb-1">No cars yet</h3>
-            <p className="text-muted-foreground mb-4">Add your first vehicle to start tracking inventory.</p>
+          <Card className="p-12 text-center glass-panel border-white/5 flex flex-col items-center justify-center min-h-[400px]">
+            <div className="w-20 h-20 rounded-full bg-electric/10 border border-electric/30 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(0,240,255,0.2)] animate-pulse-gold relative">
+              <div className="absolute inset-0 bg-gradient-to-tr from-electric/20 to-transparent rounded-full"></div>
+              <CarIcon className="w-10 h-10 text-electric relative z-10" />
+            </div>
+            <h3 className="tracking-tight text-2xl font-display font-semibold mb-2 text-white neon-glow">Showroom Empty</h3>
+            <p className="text-muted-foreground mb-6 max-w-md">Your luxury inventory is currently empty. Add your first high-performance vehicle to begin tracking.</p>
             {canManage && (
-              <Button variant="premium" onClick={openAdd}>
-                <Plus className="w-4 h-4" /> Add Car
+              <Button variant="outline" onClick={openAdd} className="bg-electric/10 text-electric border-electric/30 hover:bg-electric/20 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]">
+                <Plus className="w-4 h-4 mr-2" /> Add Vehicle
               </Button>
             )}
           </Card>
         ) : view === "table" ? (
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden glass-panel">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-24">Car ID</TableHead>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead>VIN</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+              <TableHeader className="glass-header">
+                <TableRow className="hover:bg-white/5 border-b border-white/10">
+                  <TableHead className="w-24 text-white/70">Car ID</TableHead>
+                  <TableHead className="text-white/70">Vehicle</TableHead>
+                  <TableHead className="text-white/70">VIN</TableHead>
+                  <TableHead className="text-right text-white/70">Price</TableHead>
+                  <TableHead className="text-white/70">Status</TableHead>
+                  <TableHead className="text-right text-white/70">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((c) => {
                   const primary = c.car_images?.find((i) => i.is_primary) || c.car_images?.[0];
                   return (
-                    <TableRow key={c.id}>
-                      <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
+                    <TableRow key={c.id} className="border-b border-white/5 hover:bg-white/[0.03] transition-colors group">
+                      <TableCell className="font-mono text-xs text-muted-foreground group-hover:text-electric transition-colors">{c.code ?? "—"}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-md bg-secondary overflow-hidden flex-shrink-0">
@@ -173,8 +202,13 @@ export default function Inventory() {
                             )}
                           </div>
                           <div>
-                            <div className="font-medium">{c.year} {c.make} {c.model}</div>
-                            <div className="text-xs text-muted-foreground">{c.color ?? "—"}{c.mileage ? ` · ${c.mileage.toLocaleString()} mi` : ""}</div>
+                            <div className="font-medium text-white group-hover:neon-glow transition-all">{c.year} {c.make} {c.model}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                              {c.color ?? "—"}{c.mileage ? ` · ${c.mileage.toLocaleString()} mi` : ""}
+                              {c.source_type && SOURCE_BADGE[c.source_type] && (
+                                <Badge variant={SOURCE_BADGE[c.source_type].variant} className="text-[10px] px-1.5 py-0">{SOURCE_BADGE[c.source_type].label}</Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -227,8 +261,8 @@ export default function Inventory() {
             {filtered.map((c) => {
               const primary = c.car_images?.find((i) => i.is_primary) || c.car_images?.[0];
               return (
-                <Card key={c.id} className="overflow-hidden bg-gradient-surface hover:shadow-elegant transition-all group h-full">
-                  <Link to={`/admin/inventory/${c.id}`}>
+                <Card key={c.id} className="overflow-hidden glass-card group h-full flex flex-col">
+                  <Link to={`/admin/inventory/${c.id}`} className="block">
                     <div className="aspect-[4/3] bg-secondary relative overflow-hidden">
                       {primary ? (
                         <img src={primary.image_url} alt={`${c.make} ${c.model}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -237,19 +271,19 @@ export default function Inventory() {
                           <CarIcon className="w-12 h-12 text-muted-foreground/40" />
                         </div>
                       )}
-                      <Badge variant={statusVariant[c.status]} className="absolute top-3 right-3 capitalize">
+                      <Badge variant={statusVariant[c.status]} className="absolute top-3 right-3 capitalize shadow-[0_0_10px_rgba(0,0,0,0.5)]">
                         {c.status}
                       </Badge>
-                      <span className="absolute top-3 left-3 bg-background/90 backdrop-blur px-2 py-0.5 rounded text-xs font-mono">{c.code ?? "—"}</span>
+                      <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded text-xs font-mono text-electric border border-electric/30 shadow-[0_0_10px_rgba(0,240,255,0.2)]">{c.code ?? "—"}</span>
                     </div>
                   </Link>
-                  <div className="p-4 space-y-2">
-                    <div>
-                      <h3 className="font-display font-semibold text-lg leading-tight">{c.year} {c.make} {c.model}</h3>
-                      <p className="text-xs text-muted-foreground">{c.color ?? "—"} · VIN {c.vin?.slice(-6) ?? "—"}</p>
+                  <div className="p-4 flex flex-col flex-1">
+                    <div className="mb-auto">
+                      <h3 className="font-display font-medium text-lg leading-tight text-white group-hover:text-electric transition-colors">{c.year} {c.make} {c.model}</h3>
+                      <p className="text-xs text-muted-foreground mt-1">{c.color ?? "—"} · VIN {c.vin?.slice(-6) ?? "—"}</p>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-border">
-                      <span className="font-mono font-semibold text-primary">{formatCurrency(c.selling_price ?? 0, currentBranch?.currency)}</span>
+                    <div className="flex items-center justify-between pt-3 mt-4 border-t border-white/10">
+                      <span className="font-mono font-medium text-electric neon-glow">{formatCurrency(c.selling_price ?? 0, currentBranch?.currency)}</span>
                       {canManage && (
                         <div className="flex items-center gap-1">
                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(c)}>

@@ -210,12 +210,12 @@ export default function BusinessExpenses() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="p-5 bg-gradient-surface">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Total (filtered)</p>
-            <p className="font-display text-3xl font-bold text-warning">{formatCurrency(total, currentBranch?.currency)}</p>
+            <p className="tracking-tight text-3xl font-bold text-warning">{formatCurrency(total, currentBranch?.currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">{filtered.length} entries</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide flex items-center gap-1"><Repeat className="w-3.5 h-3.5" /> Recurring</p>
-            <p className="font-display text-3xl font-bold">{formatCurrency(recurringTotal, currentBranch?.currency)}</p>
+            <p className="tracking-tight text-3xl font-bold">{formatCurrency(recurringTotal, currentBranch?.currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">{rows.filter((r) => r.is_recurring).length} active</p>
           </Card>
           <Card className="p-5">

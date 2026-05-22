@@ -64,10 +64,10 @@ export default function PublicShowroom() {
   return (
     <PublicLayout>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-hero border-b border-border/50">
+      <section className="relative overflow-hidden bg-background border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 text-center">
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-            Find your next <span className="text-gold">premium ride</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-4">
+            Find your next <span className="text-primary">premium ride</span>
           </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
             Hand-picked vehicles, transparent pricing, and a no-pressure showroom experience across our locations.
@@ -104,7 +104,7 @@ export default function PublicShowroom() {
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center">
             <CarIcon className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-display text-xl font-semibold mb-1">No vehicles match your search</h3>
+            <h3 className="tracking-tight text-xl font-semibold mb-1">No vehicles match your search</h3>
             <p className="text-muted-foreground">Try adjusting your filters or browse all locations.</p>
           </Card>
         ) : (
@@ -114,7 +114,7 @@ export default function PublicShowroom() {
               const currency = c.branches?.currency ?? "USD";
               return (
                 <Link key={c.id} to={`/showroom/${c.id}`}>
-                  <Card className="overflow-hidden bg-gradient-surface hover:shadow-elegant transition-all group h-full">
+                  <Card className="overflow-hidden bg-gradient-surface hover:shadow-md transition-all group h-full">
                     <div className="aspect-[4/3] bg-secondary relative overflow-hidden">
                       {primary ? (
                         <img src={primary.image_url} alt={`${c.year} ${c.make} ${c.model}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -125,7 +125,7 @@ export default function PublicShowroom() {
                     </div>
                     <div className="p-5 space-y-2">
                       <div>
-                        <h3 className="font-display font-semibold text-lg leading-tight">{c.year} {c.make} {c.model}</h3>
+                        <h3 className="tracking-tight font-semibold text-lg leading-tight">{c.year} {c.make} {c.model}</h3>
                         <p className="text-xs text-muted-foreground">
                           {c.color ?? "—"} · {c.transmission ?? "—"} · {c.mileage?.toLocaleString() ?? "—"} mi
                         </p>

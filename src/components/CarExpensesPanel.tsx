@@ -10,11 +10,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { Plus, Trash2, Receipt } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { isVehicleSold, SOLD_VEHICLE_ERROR } from "@/lib/vehicle-status";
 
-interface Props { carId: string; currency: string; onChange?: () => void }
+interface Props { carId: string; currency: string; onChange?: () => void; readonly?: boolean; carStatus?: string }
 interface Category { id: string; name: string }
 
-export function CarExpensesPanel({ carId, currency, onChange }: Props) {
+export function CarExpensesPanel({ carId, currency, onChange, readonly, carStatus }: Props) {
   const { user, isAdmin } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -37,6 +38,7 @@ export function CarExpensesPanel({ carId, currency, onChange }: Props) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form.amount || Number(form.amount) <= 0) return toast.error("Enter a valid amount");
+    if (isVehicleSold(carStatus)) return toast.error(SOLD_VEHICLE_ERROR);
     const { error } = await supabase.from("car_expenses").insert({
       car_id: carId,
       category_id: form.category_id || null,
@@ -46,6 +48,21 @@ export function CarExpensesPanel({ carId, currency, onChange }: Props) {
       created_by: user?.id ?? null,
     });
     if (error) return toast.error(error.message);
+
+    // Auto-create service invoice for the expense
+    await supabase.from("invoices").insert({
+      type: "service",
+      car_id: carId,
+      amount: Number(form.amount),
+      amount_paid: Number(form.amount),
+      balance: 0,
+      currency: currency || "USD",
+      status: "paid",
+      issued_at: new Date().toISOString(),
+      due_date: form.expense_date,
+      created_by: user?.id ?? null,
+    });
+
     toast.success("Expense added");
     setOpen(false);
     setForm({ category_id: "", description: "", amount: "", expense_date: new Date().toISOString().slice(0, 10) });
@@ -78,11 +95,12 @@ export function CarExpensesPanel({ carId, currency, onChange }: Props) {
     <Card className="p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-display text-xl font-semibold">Expenses</h3>
+          <h3 className="tracking-tight text-xl font-semibold">Expenses</h3>
           <p className="text-sm text-muted-foreground">Total: <span className="font-mono font-bold text-warning">{formatCurrency(total, currency)}</span></p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button variant="premium" size="sm"><Plus className="w-4 h-4" /> Add</Button></DialogTrigger>
+        {!readonly && (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button variant="premium" size="sm"><Plus className="w-4 h-4" /> Add</Button></DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Add Expense</DialogTitle></DialogHeader>
             <form onSubmit={save} className="space-y-3">
@@ -123,6 +141,7 @@ export function CarExpensesPanel({ carId, currency, onChange }: Props) {
             </form>
           </DialogContent>
         </Dialog>
+        )}
       </div>
 
       {expenses.length === 0 ? (

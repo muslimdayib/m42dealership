@@ -12,7 +12,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['"Playfair Display"', "Georgia", "serif"],
+        display: ['Outfit', "Inter", "system-ui", "sans-serif"],
         sans: ['Inter', "system-ui", "sans-serif"],
       },
       colors: {
@@ -24,7 +24,6 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          glow: "hsl(var(--primary-glow))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -68,6 +67,16 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        electric: {
+          DEFAULT: "#00F0FF",
+          glow: "rgba(0, 240, 255, 0.5)",
+        },
+        purple: {
+          glow: "rgba(139, 92, 246, 0.5)",
+        },
+        graphite: "#1A1A1A",
+        matte: "#0D0D0D",
+        silver: "#C0C0C0",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -79,12 +88,46 @@ export default {
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
         "fade-in": { from: { opacity: "0", transform: "translateY(8px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         "shimmer": { "0%": { backgroundPosition: "-200% 0" }, "100%": { backgroundPosition: "200% 0" } },
+        fadeInUp: { from: { opacity: "0", transform: "translateY(16px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        scaleIn: { from: { opacity: "0", transform: "scale(0.95)" }, to: { opacity: "1", transform: "scale(1)" } },
+        slideInLeft: { from: { opacity: "0", transform: "translateX(-16px)" }, to: { opacity: "1", transform: "translateX(0)" } },
+        shake: {
+          "0%, 100%": { transform: "translateX(0)" },
+          "25%": { transform: "translateX(-4px)" },
+          "75%": { transform: "translateX(4px)" },
+        },
+        glow: {
+          "0%, 100%": { boxShadow: "0 0 15px rgba(0, 240, 255, 0.3)" },
+          "50%": { boxShadow: "0 0 30px rgba(0, 240, 255, 0.6)" },
+        },
+        mesh: {
+          "0%": { backgroundPosition: "0% 50%" },
+          "50%": { backgroundPosition: "100% 50%" },
+          "100%": { backgroundPosition: "0% 50%" },
+        },
+        "scroll-watermark": {
+          "0%": { transform: "translateX(100%)" },
+          "100%": { transform: "translateX(-100%)" }
+        },
+        smoke: {
+          "0%, 100%": { backgroundPosition: "0% 0%", opacity: "0.2" },
+          "50%": { backgroundPosition: "100% 100%", opacity: "0.4" }
+        }
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.4s ease-out",
         "shimmer": "shimmer 3s linear infinite",
+        "fade-in-up": "fadeInUp 0.4s ease forwards",
+        "scale-in": "scaleIn 0.3s ease forwards",
+        "slide-left": "slideInLeft 0.3s ease forwards",
+        "shake": "shake 0.2s ease-in-out 0s 2",
+        "glow": "glow 3s ease-in-out infinite",
+        "mesh": "mesh 15s ease infinite",
+        "scroll-watermark": "scroll-watermark 40s linear infinite",
+        "smoke": "smoke 20s ease-in-out infinite",
+        "pulse-slow": "pulse 8s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
     },
   },

@@ -75,7 +75,7 @@ export default function AuctionDetail() {
           <div className="flex justify-between items-start flex-wrap gap-3">
             <div>
               <div className="font-mono text-xs text-muted-foreground">{data.code}</div>
-              <h2 className="font-display text-2xl font-bold">
+              <h2 className="tracking-tight text-2xl font-bold">
                 {data.cars ? `${data.cars.year} ${data.cars.make} ${data.cars.model}` : "Unlinked Vehicle"}
               </h2>
               <div className="text-sm text-muted-foreground">{data.auction_sources?.name} · Lot {data.lot_number ?? "—"}</div>
@@ -104,7 +104,7 @@ export default function AuctionDetail() {
 
         {/* Stage 1 + 2: Purchase & Payment */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">1–2. Purchase & Payment</h3>
+          <h3 className="tracking-tight font-semibold">1–2. Purchase & Payment</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Money label="Winning Bid" k="winning_bid" />
             <Money label="Buyer Premium" k="buyer_premium" />
@@ -128,7 +128,7 @@ export default function AuctionDetail() {
 
         {/* Stage 3: Title */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">3. Title / Documents Received</h3>
+          <h3 className="tracking-tight font-semibold">3. Title / Documents Received</h3>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date Received" k="title_received_date" type="date" />
           </div>
@@ -136,7 +136,7 @@ export default function AuctionDetail() {
 
         {/* Stage 4: Loaded */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">4. Loaded / Picked Up</h3>
+          <h3 className="tracking-tight font-semibold">4. Loaded / Picked Up</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Pickup Date" k="pickup_date" type="date" />
             <Field label="Transport Company" k="transport_company" />
@@ -146,7 +146,7 @@ export default function AuctionDetail() {
 
         {/* Stage 5: Transit */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">5. In Transit</h3>
+          <h3 className="tracking-tight font-semibold">5. In Transit</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Shipping Company" k="shipping_company" />
             <Field label="Container #" k="container_number" />
@@ -159,7 +159,7 @@ export default function AuctionDetail() {
 
         {/* Stage 6: Port */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">6. At Port</h3>
+          <h3 className="tracking-tight font-semibold">6. At Port</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Arrival Date" k="port_arrival_date" type="date" />
             <Field label="Port Name" k="port_name" />
@@ -169,7 +169,7 @@ export default function AuctionDetail() {
 
         {/* Stage 7: Customs */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">7. Customs Clearance</h3>
+          <h3 className="tracking-tight font-semibold">7. Customs Clearance</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Clearance Date" k="customs_clearance_date" type="date" />
             <Money label="Customs Fees" k="customs_fees" />
@@ -179,7 +179,7 @@ export default function AuctionDetail() {
 
         {/* Stage 8: Delivered */}
         <Card className="p-5 space-y-3">
-          <h3 className="font-display font-semibold">8. Delivered</h3>
+          <h3 className="tracking-tight font-semibold">8. Delivered</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Delivery Date" k="delivered_date" type="date" />
             <Money label="Delivery Cost" k="delivery_cost" />

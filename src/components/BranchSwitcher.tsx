@@ -14,7 +14,7 @@ export function BranchSwitcher() {
         if (b) setCurrentBranch(b);
       }}
     >
-      <SelectTrigger className="w-[200px] border-gold bg-card">
+      <SelectTrigger className="w-[200px] border-primary/20 bg-card">
         <MapPin className="w-4 h-4 text-primary mr-2" />
         <SelectValue />
       </SelectTrigger>

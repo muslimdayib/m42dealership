@@ -44,7 +44,7 @@ export default function Contact() {
     <PublicLayout>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
         <div className="text-center mb-10">
-          <h1 className="font-display text-4xl font-bold mb-2">Get in touch</h1>
+          <h1 className="tracking-tight text-4xl font-bold mb-2">Get in touch</h1>
           <p className="text-muted-foreground">We'll respond within one business day.</p>
         </div>
 
@@ -63,7 +63,7 @@ export default function Contact() {
           {done ? (
             <div className="text-center py-8">
               <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-3" />
-              <h3 className="font-display text-2xl font-semibold mb-1">Thanks — message received</h3>
+              <h3 className="tracking-tight text-2xl font-semibold mb-1">Thanks — message received</h3>
               <p className="text-muted-foreground">We'll get back to you soon.</p>
             </div>
           ) : (

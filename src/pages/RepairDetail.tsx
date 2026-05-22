@@ -90,7 +90,7 @@ export default function RepairDetail() {
           <div className="flex items-start justify-between flex-wrap gap-3">
             <div>
               <p className="text-xs font-mono text-muted-foreground">{r.code}</p>
-              <h1 className="font-display text-2xl font-bold">{r.issue_description}</h1>
+              <h1 className="tracking-tight text-2xl font-bold">{r.issue_description}</h1>
               <p className="text-sm text-muted-foreground mt-1">
                 {r.cars && (
                   <Link to={`/admin/inventory/${r.cars.id}`} className="hover:text-primary">
@@ -114,7 +114,7 @@ export default function RepairDetail() {
 
           <div className="border-t border-border pt-4 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">Total repair cost</p>
-            <p className="font-display text-2xl font-bold">{formatCurrency(r.total_cost ?? (Number(r.parts_cost ?? 0) + Number(r.labor_cost ?? 0)), currency)}</p>
+            <p className="tracking-tight text-2xl font-bold">{formatCurrency(r.total_cost ?? (Number(r.parts_cost ?? 0) + Number(r.labor_cost ?? 0)), currency)}</p>
           </div>
 
           {r.parts_used && (

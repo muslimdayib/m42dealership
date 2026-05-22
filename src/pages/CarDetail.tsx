@@ -19,6 +19,7 @@ import { CarDocumentsPanel } from "@/components/CarDocumentsPanel";
 import { CarFormDialog } from "@/components/CarFormDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { isVehicleSold } from "@/lib/vehicle-status";
 
 export default function CarDetail() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +28,9 @@ export default function CarDetail() {
   const { canViewFinancials, canManage, isAdmin } = useAuth();
   const [car, setCar] = useState<any>(null);
   const [images, setImages] = useState<any[]>([]);
-  const [expenseTotal, setExpenseTotal] = useState(0);
+  const [carExpensesTotal, setCarExpensesTotal] = useState(0);
+  const [repairsTotal, setRepairsTotal] = useState(0);
+  const [auctionTotal, setAuctionTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -48,7 +51,9 @@ export default function CarDetail() {
     const expSum = (exps ?? []).reduce((s: number, e: any) => s + Number(e.amount ?? 0), 0);
     const repSum = (reps ?? []).reduce((s: number, r: any) => s + Number(r.total_cost ?? (Number(r.parts_cost ?? 0) + Number(r.labor_cost ?? 0))), 0);
     const aucSum = (aucs ?? []).reduce((s: number, a: any) => s + Number(a.winning_bid ?? 0) + Number(a.buyer_premium ?? 0) + Number(a.gate_fee ?? 0) + Number(a.other_fees ?? 0) + Number(a.transport_cost ?? 0) + Number(a.shipping_cost ?? 0) + Number(a.insurance_cost ?? 0) + Number(a.port_fees ?? 0) + Number(a.customs_fees ?? 0) + Number(a.delivery_cost ?? 0), 0);
-    setExpenseTotal(expSum + repSum + aucSum);
+    setCarExpensesTotal(expSum);
+    setRepairsTotal(repSum);
+    setAuctionTotal(aucSum);
     setLoading(false);
   }
 
@@ -86,6 +91,7 @@ export default function CarDetail() {
   if (!car) return <AppLayout><p>Car not found</p></AppLayout>;
 
   const currency = car.branches?.currency ?? currentBranch?.currency ?? "USD";
+  const expenseTotal = carExpensesTotal + repairsTotal + auctionTotal;
   const totalInvestment = Number(car.purchase_price ?? 0) + expenseTotal;
   const projectedProfit = Number(car.selling_price ?? 0) - totalInvestment;
   const profitWarning = car.selling_price && projectedProfit < totalInvestment * 0.05;
@@ -172,49 +178,57 @@ export default function CarDetail() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Badge variant="secondary" className="mb-2 capitalize">{car.status}</Badge>
-                <h1 className="font-display text-3xl font-bold">{car.year} {car.make} {car.model}</h1>
+                <h1 className="tracking-tight text-3xl font-bold">{car.year} {car.make} {car.model}</h1>
                 <p className="text-muted-foreground">{car.color} · {car.transmission ?? "—"} · {car.engine_type ?? "—"}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {canViewFinancials && (
-                <Card className="p-4">
-                  <p className="text-xs text-muted-foreground">Purchase Price</p>
-                  <p className="font-display text-xl font-bold">{formatCurrency(car.purchase_price, currency)}</p>
-                </Card>
-              )}
               <Card className="p-4">
                 <p className="text-xs text-muted-foreground">Listed Price</p>
-                <p className="font-display text-xl font-bold text-primary">{formatCurrency(car.selling_price, currency)}</p>
+                <p className="tracking-tight text-xl font-bold text-primary">{formatCurrency(car.selling_price, currency)}</p>
               </Card>
               {canViewFinancials && (
-                <Card className="p-4">
-                  <p className="text-xs text-muted-foreground">Total Expenses</p>
-                  <p className="font-display text-xl font-bold text-warning">{formatCurrency(expenseTotal, currency)}</p>
-                </Card>
-              )}
-              {canViewFinancials && (
-                <Card className="p-4">
-                  <p className="text-xs text-muted-foreground">Total Investment</p>
-                  <p className="font-display text-xl font-bold">{formatCurrency(totalInvestment, currency)}</p>
+                <Card className="p-4 col-span-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-3">Total Investment Breakdown</p>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>Purchase Price</span>
+                      <span className="font-mono">{formatCurrency(car.purchase_price, currency)}</span>
+                    </div>
+                    {carExpensesTotal > 0 && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Car Expenses</span>
+                        <span className="font-mono">{formatCurrency(carExpensesTotal, currency)}</span>
+                      </div>
+                    )}
+                    {repairsTotal > 0 && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Repairs & Parts</span>
+                        <span className="font-mono">{formatCurrency(repairsTotal, currency)}</span>
+                      </div>
+                    )}
+                    {auctionTotal > 0 && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Auction Costs</span>
+                        <span className="font-mono">{formatCurrency(auctionTotal, currency)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-bold border-t pt-2">
+                      <span>Total Investment</span>
+                      <span className="font-mono text-warning">{formatCurrency(totalInvestment, currency)}</span>
+                    </div>
+                    {car.selling_price && (
+                      <div className={`flex justify-between font-bold text-base pt-1 ${projectedProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                        <span>Net {projectedProfit >= 0 ? 'Profit' : 'Loss'}</span>
+                        <span className="font-mono">{formatCurrency(projectedProfit, currency)}</span>
+                      </div>
+                    )}
+                  </div>
                 </Card>
               )}
             </div>
 
-            {canViewFinancials && car.selling_price && (
-              <Card className={`p-4 ${projectedProfit >= 0 ? "border-success/40 bg-success/10" : "border-destructive/40 bg-destructive/10"}`}>
-                <p className="text-xs text-muted-foreground">Projected profit</p>
-                <p className={`font-display text-2xl font-bold ${projectedProfit >= 0 ? "text-success" : "text-destructive"}`}>
-                  {formatCurrency(projectedProfit, currency)}
-                </p>
-                {profitWarning && (
-                  <div className="flex items-center gap-2 mt-2 text-sm text-warning">
-                    <AlertTriangle className="w-4 h-4" /> Margin is very thin compared to investment
-                  </div>
-                )}
-              </Card>
-            )}
 
             {canViewFinancials && car.internal_notes && (
               <Card className="p-4 border-warning/40 bg-warning/5">
@@ -235,22 +249,30 @@ export default function CarDetail() {
         </div>
 
         {canManage && (
-          <Tabs defaultValue="expenses">
-            <TabsList>
-              <TabsTrigger value="expenses">Expenses</TabsTrigger>
-              <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              <TabsTrigger value="documents">Documents</TabsTrigger>
-            </TabsList>
-            <TabsContent value="expenses" className="mt-4">
-              <CarExpensesPanel carId={car.id} currency={currency} onChange={load} />
-            </TabsContent>
-            <TabsContent value="repairs" className="mt-4">
-              <CarRepairsPanel carId={car.id} currency={currency} />
-            </TabsContent>
-            <TabsContent value="documents" className="mt-4">
-              <CarDocumentsPanel carId={car.id} />
-            </TabsContent>
-          </Tabs>
+          <>
+            {isVehicleSold(car.status) && (
+              <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                This car is {car.status}. You can view records but cannot add new expenses or repairs.
+              </div>
+            )}
+            <Tabs defaultValue="expenses">
+              <TabsList>
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="repairs">Repairs</TabsTrigger>
+                <TabsTrigger value="documents">Documents</TabsTrigger>
+              </TabsList>
+              <TabsContent value="expenses" className="mt-4">
+                <CarExpensesPanel carId={car.id} currency={currency} onChange={load} readonly={isVehicleSold(car.status)} carStatus={car.status} />
+              </TabsContent>
+              <TabsContent value="repairs" className="mt-4">
+                <CarRepairsPanel carId={car.id} currency={currency} readonly={isVehicleSold(car.status)} />
+              </TabsContent>
+              <TabsContent value="documents" className="mt-4">
+                <CarDocumentsPanel carId={car.id} />
+              </TabsContent>
+            </Tabs>
+          </>
         )}
       </div>
 

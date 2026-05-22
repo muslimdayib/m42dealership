@@ -12,7 +12,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
   pending: "outline", in_progress: "secondary", completed: "default",
 };
 
-export function CarRepairsPanel({ carId, currency }: { carId: string; currency: string }) {
+export function CarRepairsPanel({ carId, currency, readonly }: { carId: string; currency: string; readonly?: boolean }) {
   const [repairs, setRepairs] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
@@ -30,12 +30,14 @@ export function CarRepairsPanel({ carId, currency }: { carId: string; currency: 
     <Card className="p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-display text-xl font-semibold">Repairs & Diagnostics</h3>
+          <h3 className="tracking-tight text-xl font-semibold">Repairs & Diagnostics</h3>
           <p className="text-sm text-muted-foreground">Total: <span className="font-mono font-bold">{formatCurrency(total, currency)}</span> · {repairs.length} record(s)</p>
         </div>
-        <Button variant="premium" size="sm" onClick={() => { setEditing(null); setOpen(true); }}>
-          <Plus className="w-4 h-4" /> Log Repair
-        </Button>
+        {!readonly && (
+          <Button variant="premium" size="sm" onClick={() => { setEditing(null); setOpen(true); }}>
+            <Plus className="w-4 h-4" /> Log Repair
+          </Button>
+        )}
       </div>
 
       {repairs.length === 0 ? (

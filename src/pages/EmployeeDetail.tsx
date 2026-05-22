@@ -171,7 +171,7 @@ export default function EmployeeDetail() {
           <div className="flex justify-between items-start flex-wrap gap-4">
             <div>
               <p className="font-mono text-xs text-muted-foreground">{emp.code}</p>
-              <h2 className="font-display text-2xl font-bold">{emp.full_name}</h2>
+              <h2 className="tracking-tight text-2xl font-bold">{emp.full_name}</h2>
               <p className="text-muted-foreground">{emp.position ?? "—"} · {emp.department ?? "—"}</p>
               <div className="flex gap-2 mt-2">
                 <Badge variant={emp.status === "active" ? "default" : "secondary"} className="capitalize">{emp.status}</Badge>
@@ -181,7 +181,7 @@ export default function EmployeeDetail() {
             </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground">Base Salary ({emp.pay_frequency})</p>
-              <p className="font-display text-2xl font-bold text-gold">{formatCurrency(emp.base_salary, cur)}</p>
+              <p className="text-2xl font-bold tracking-tight text-primary">{formatCurrency(emp.base_salary, cur)}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 text-sm">
@@ -243,7 +243,7 @@ export default function EmployeeDetail() {
                       <TableCell className="font-mono">{formatCurrency(s.basic_salary, cur)}</TableCell>
                       <TableCell className="font-mono">{formatCurrency(s.bonuses, cur)}</TableCell>
                       <TableCell className="font-mono">{formatCurrency(s.deductions, cur)}</TableCell>
-                      <TableCell className="font-mono font-bold text-gold">{formatCurrency(s.net_pay, cur)}</TableCell>
+                      <TableCell className="font-mono font-bold text-primary">{formatCurrency(s.net_pay, cur)}</TableCell>
                       <TableCell>{formatDate(s.payment_date)}</TableCell>
                       <TableCell className="text-right"><Button size="sm" variant="outline" onClick={() => downloadPayslip(s)}><FileDown className="w-3 h-3" /> PDF</Button></TableCell>
                     </TableRow>
@@ -382,7 +382,7 @@ export default function EmployeeDetail() {
               </div>
               <div className="col-span-2"><Label>Notes</Label><Textarea value={salForm.notes} onChange={(e) => setSalForm({ ...salForm, notes: e.target.value })} /></div>
               <div className="col-span-2 p-3 rounded-md bg-muted text-sm">
-                Net Pay: <span className="font-bold font-mono text-gold">{formatCurrency(Number(salForm.basic_salary || 0) + Number(salForm.bonuses || 0) - Number(salForm.deductions || 0), cur)}</span>
+                Net Pay: <span className="font-bold font-mono text-primary">{formatCurrency(Number(salForm.basic_salary || 0) + Number(salForm.bonuses || 0) - Number(salForm.deductions || 0), cur)}</span>
               </div>
             </div>
             <DialogFooter>

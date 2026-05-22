@@ -114,7 +114,7 @@ export default function Auctions() {
       <div className="space-y-6 max-w-7xl">
         <div className="flex justify-between items-center flex-wrap gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold">Auction Tracking</h2>
+            <h2 className="tracking-tight text-2xl font-bold">Auction Tracking</h2>
             <p className="text-sm text-muted-foreground">From hammer drop to garage delivery.</p>
           </div>
           <div className="flex gap-2">
@@ -140,7 +140,7 @@ export default function Auctions() {
             </div>
 
             <Card className="p-4">
-              <h3 className="font-display font-semibold mb-3">Spent per Auction House</h3>
+              <h3 className="tracking-tight font-semibold mb-3">Spent per Auction House</h3>
               <div className="space-y-2">
                 {sources.map((s) => {
                   const total = rows.filter((r) => r.source_id === s.id).reduce((sum, r) => sum + landedCost(r), 0);
@@ -164,7 +164,7 @@ export default function Auctions() {
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
               {STAGES.map((s) => (
                 <Card key={s.key} className="p-3 min-h-[200px]">
-                  <div className="font-display font-semibold text-sm mb-2 flex items-center justify-between">
+                  <div className="tracking-tight font-semibold text-sm mb-2 flex items-center justify-between">
                     {s.label}
                     <Badge variant="secondary" className="text-xs">{byStage[s.key].length}</Badge>
                   </div>

@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBranch } from "@/contexts/BranchContext";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, Upload, X } from "lucide-react";
+import { Loader2, Upload, X, AlertTriangle } from "lucide-react";
+import { type CarStatus, CAR_STATUS_OPTIONS } from "@/lib/vehicle-status";
 
 interface Props {
   open: boolean;
@@ -29,8 +30,18 @@ const CAR_MAKES = [
   "Other",
 ];
 
+const MODEL_MAP: Record<string, string[]> = {
+  Toyota: ["Camry", "Corolla", "RAV4", "Highlander", "Tacoma", "Tundra", "4Runner", "Prius", "Land Cruiser", "Fortuner", "Other"],
+  Honda: ["Civic", "Accord", "CR-V", "HR-V", "Pilot", "Ridgeline", "Other"],
+  BMW: ["3 Series", "5 Series", "7 Series", "X3", "X5", "X6", "M3", "M5", "Other"],
+  "Mercedes-Benz": ["C-Class", "E-Class", "S-Class", "GLE", "GLC", "Other"],
+  Ford: ["F-150", "Mustang", "Explorer", "Escape", "Focus", "Ranger", "Other"],
+  Nissan: ["Altima", "Sentra", "Maxima", "Rogue", "Pathfinder", "Patrol", "Other"],
+};
+
 const ENGINE_TYPES = ["Petrol", "Diesel", "Hybrid", "Electric", "Plug-in Hybrid"];
 const TRANSMISSIONS = ["Automatic", "Manual", "CVT", "Semi-Automatic"];
+const COLORS = ["White", "Black", "Silver", "Gray", "Red", "Blue", "Green", "Yellow", "Orange", "Brown", "Gold", "Beige", "Purple", "Other"];
 
 const blankForm = () => ({
   make: "",
@@ -44,12 +55,14 @@ const blankForm = () => ({
   purchase_price: "",
   selling_price: "",
   minimum_price: "",
-  condition: "used" as "new" | "used" | "damaged",
-  title_type: "clean" as "clean" | "salvage" | "rebuilt" | "other",
+  condition: "used" as string,
+  title_type: "clean" as string,
+  source_type: "manual" as string,
+  supplier_id: "",
   auction_source: "",
   shipping_details: "",
   arrival_date: "",
-  status: "available" as "available" | "reserved" | "sold",
+  status: "available" as CarStatus,
   notes: "",
 });
 
@@ -62,6 +75,25 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
   const isEdit = !!car;
 
   const [form, setForm] = useState(blankForm());
+  const [hasActiveSale, setHasActiveSale] = useState(false);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+
+  // Load suppliers for source tracking
+  useEffect(() => {
+    if (open) {
+      supabase.from("suppliers").select("id, name, type").order("name").then(({ data }) => {
+        setSuppliers(data ?? []);
+      });
+    }
+  }, [open]);
+
+  // "Other" custom text state
+  const [makeOther, setMakeOther] = useState(false);
+  const [customMake, setCustomMake] = useState("");
+  const [modelOther, setModelOther] = useState(false);
+  const [customModel, setCustomModel] = useState("");
+  const [colorOther, setColorOther] = useState(false);
+  const [customColor, setCustomColor] = useState("");
 
   const years = useMemo(() => {
     const current = new Date().getFullYear() + 1;
@@ -70,15 +102,41 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
     return out;
   }, []);
 
+  // Determine which models to show based on current make
+  const modelOptions = useMemo(() => {
+    const make = makeOther ? "" : form.make;
+    return MODEL_MAP[make] ?? null; // null = free text input
+  }, [form.make, makeOther]);
+
   // Hydrate form when editing
   useEffect(() => {
     if (car && open) {
+      const carMake = car.make ?? "";
+      const carModel = car.model ?? "";
+      const carColor = car.color ?? "";
+
+      // Detect "Other" for make
+      const knownMake = CAR_MAKES.includes(carMake) && carMake !== "Other";
+      setMakeOther(!knownMake && carMake !== "");
+      setCustomMake(!knownMake ? carMake : "");
+
+      // Detect "Other" for model
+      const models = MODEL_MAP[carMake];
+      const knownModel = models ? models.includes(carModel) && carModel !== "Other" : false;
+      setModelOther(models ? (!knownModel && carModel !== "") : false);
+      setCustomModel(models && !knownModel ? carModel : "");
+
+      // Detect "Other" for color
+      const knownColor = COLORS.includes(carColor) && carColor !== "Other";
+      setColorOther(!knownColor && carColor !== "");
+      setCustomColor(!knownColor ? carColor : "");
+
       setForm({
-        make: car.make ?? "",
-        model: car.model ?? "",
+        make: knownMake ? carMake : (carMake ? "Other" : ""),
+        model: models ? (knownModel ? carModel : (carModel ? "Other" : "")) : carModel,
         year: car.year ?? new Date().getFullYear(),
         vin: car.vin ?? "",
-        color: car.color ?? "",
+        color: knownColor ? carColor : (carColor ? "Other" : ""),
         mileage: car.mileage?.toString() ?? "",
         engine_type: car.engine_type ?? "",
         transmission: car.transmission ?? "",
@@ -87,6 +145,8 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
         minimum_price: car.minimum_price?.toString() ?? "",
         condition: car.condition ?? "used",
         title_type: car.title_type ?? "clean",
+        source_type: car.source_type ?? "manual",
+        supplier_id: car.supplier_id ?? "",
         auction_source: car.auction_source ?? "",
         shipping_details: car.shipping_details ?? "",
         arrival_date: car.arrival_date ?? "",
@@ -94,9 +154,30 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
         notes: car.notes ?? "",
       });
       setFiles([]);
+      // Check if the car has an active sale
+      if (car.status === "sold") {
+        (async () => {
+          const { data: activeSales } = await supabase
+            .from("sales")
+            .select("id")
+            .eq("car_id", car.id)
+            .eq("status", "active")
+            .limit(1);
+          setHasActiveSale((activeSales ?? []).length > 0);
+        })();
+      } else {
+        setHasActiveSale(false);
+      }
     } else if (!car && open) {
       setForm(blankForm());
       setFiles([]);
+      setHasActiveSale(false);
+      setMakeOther(false);
+      setCustomMake("");
+      setModelOther(false);
+      setCustomModel("");
+      setColorOther(false);
+      setCustomColor("");
     }
   }, [car, open]);
 
@@ -104,18 +185,32 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
+  // Resolve "Other" fields to their final values for submission
+  function resolveMake() { return makeOther ? customMake.trim() : form.make; }
+  function resolveModel() {
+    if (modelOther) return customModel.trim();
+    if (!modelOptions) return form.model.trim(); // free text
+    return form.model;
+  }
+  function resolveColor() { return colorOther ? customColor.trim() : form.color; }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isEdit && !currentBranch) return toast.error("Select a branch first");
-    if (!form.make || !form.model || !form.year) return toast.error("Make, model, and year are required");
+
+    const finalMake = resolveMake();
+    const finalModel = resolveModel();
+    const finalColor = resolveColor();
+
+    if (!finalMake || !finalModel || !form.year) return toast.error("Make, model, and year are required");
 
     setSaving(true);
     const payload: any = {
-      make: form.make.trim(),
-      model: form.model.trim(),
+      make: finalMake,
+      model: finalModel,
       year: Number(form.year),
       vin: form.vin.trim() || null,
-      color: form.color.trim() || null,
+      color: finalColor || null,
       mileage: form.mileage ? Number(form.mileage) : null,
       engine_type: form.engine_type.trim() || null,
       transmission: form.transmission.trim() || null,
@@ -124,6 +219,8 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
       minimum_price: form.minimum_price ? Number(form.minimum_price) : null,
       condition: form.condition,
       title_type: form.title_type,
+      source_type: form.source_type || "manual",
+      supplier_id: form.supplier_id || null,
       auction_source: form.auction_source.trim() || null,
       shipping_details: form.shipping_details.trim() || null,
       arrival_date: form.arrival_date || null,
@@ -189,27 +286,130 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{isEdit ? "Edit Vehicle" : "Add New Vehicle"}</DialogTitle>
+          <DialogTitle className="tracking-tight text-2xl">{isEdit ? "Edit Vehicle" : "Add New Vehicle"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* CAR SOURCE */}
+          <section className="space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Car Source</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {(["auction", "dealer", "private"] as const).map((src) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setField("source_type", src)}
+                  className={`p-3 rounded-lg border-2 text-center text-sm font-medium transition-all ${
+                    form.source_type === src
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  {src === "auction" ? "🏷️ Auction" : src === "dealer" ? "🏢 Dealer" : "👤 Private"}
+                </button>
+              ))}
+            </div>
+            {(form.source_type === "dealer" || form.source_type === "private") && (
+              <div className="space-y-1.5">
+                <Label>Supplier</Label>
+                <Select value={form.supplier_id} onValueChange={(v) => setField("supplier_id", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select supplier" /></SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {suppliers
+                      .filter((s) => form.source_type === "dealer" ? s.type === "dealer" : true)
+                      .map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </section>
+
           {/* BASIC INFO */}
           <section className="space-y-3">
             <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Basic Info</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* MAKE */}
               <div className="space-y-1.5">
                 <Label>Make *</Label>
-                <Select value={form.make} onValueChange={(v) => setField("make", v)}>
+                <Select
+                  value={makeOther ? "Other" : form.make}
+                  onValueChange={(v) => {
+                    if (v === "Other") {
+                      setMakeOther(true);
+                      setField("make", "Other");
+                      // Reset model when make changes
+                      setField("model", "");
+                      setModelOther(false);
+                      setCustomModel("");
+                    } else {
+                      setMakeOther(false);
+                      setCustomMake("");
+                      setField("make", v);
+                      // Reset model when make changes
+                      setField("model", "");
+                      setModelOther(false);
+                      setCustomModel("");
+                    }
+                  }}
+                >
                   <SelectTrigger><SelectValue placeholder="Select brand" /></SelectTrigger>
                   <SelectContent className="max-h-72">
                     {CAR_MAKES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                {makeOther && (
+                  <Input
+                    value={customMake}
+                    onChange={(e) => setCustomMake(e.target.value)}
+                    placeholder="Enter custom make"
+                    required
+                  />
+                )}
               </div>
+
+              {/* MODEL — smart dropdown based on Make */}
               <div className="space-y-1.5">
                 <Label>Model *</Label>
-                <Input value={form.model} onChange={(e) => setField("model", e.target.value)} placeholder="e.g. Camry" required />
+                {modelOptions ? (
+                  <>
+                    <Select
+                      value={modelOther ? "Other" : form.model}
+                      onValueChange={(v) => {
+                        if (v === "Other") {
+                          setModelOther(true);
+                          setField("model", "Other");
+                        } else {
+                          setModelOther(false);
+                          setCustomModel("");
+                          setField("model", v);
+                        }
+                      }}
+                    >
+                      <SelectTrigger><SelectValue placeholder="Select model" /></SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {modelOptions.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {modelOther && (
+                      <Input
+                        value={customModel}
+                        onChange={(e) => setCustomModel(e.target.value)}
+                        placeholder="Enter custom model"
+                        required
+                      />
+                    )}
+                  </>
+                ) : (
+                  <Input
+                    value={form.model}
+                    onChange={(e) => setField("model", e.target.value)}
+                    placeholder="e.g. Camry"
+                    required
+                  />
+                )}
               </div>
+
+              {/* YEAR */}
               <div className="space-y-1.5">
                 <Label>Year *</Label>
                 <Select value={String(form.year)} onValueChange={(v) => setField("year", Number(v))}>
@@ -221,9 +421,34 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* COLOR */}
               <div className="space-y-1.5">
                 <Label>Color</Label>
-                <Input value={form.color} onChange={(e) => setField("color", e.target.value)} />
+                <Select
+                  value={colorOther ? "Other" : form.color}
+                  onValueChange={(v) => {
+                    if (v === "Other") {
+                      setColorOther(true);
+                      setField("color", "Other");
+                    } else {
+                      setColorOther(false);
+                      setCustomColor("");
+                      setField("color", v);
+                    }
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger>
+                  <SelectContent>
+                    {COLORS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {colorOther && (
+                  <Input
+                    value={customColor}
+                    onChange={(e) => setCustomColor(e.target.value)}
+                    placeholder="Enter custom color"
+                  />
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Mileage</Label>
@@ -286,14 +511,24 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label>Status</Label>
-                <Select value={form.status} onValueChange={(v: any) => setField("status", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="available">Available</SelectItem>
-                    <SelectItem value="reserved">Reserved</SelectItem>
-                    <SelectItem value="sold">Sold</SelectItem>
-                  </SelectContent>
-                </Select>
+                {hasActiveSale ? (
+                  <>
+                    <Input disabled value="Sold" />
+                    <div className="flex items-center gap-1.5 text-xs text-amber-600 mt-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      This car has an active sale. To change status, cancel the sale in the Sales module first.
+                    </div>
+                  </>
+                ) : (
+                  <Select value={form.status} onValueChange={(v: any) => setField("status", v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CAR_STATUS_OPTIONS.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Condition</Label>
@@ -303,6 +538,7 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
                     <SelectItem value="new">New</SelectItem>
                     <SelectItem value="used">Used</SelectItem>
                     <SelectItem value="damaged">Damaged</SelectItem>
+                    <SelectItem value="salvage">Salvage</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -314,6 +550,9 @@ export function CarFormDialog({ open, onOpenChange, onSaved, car }: Props) {
                     <SelectItem value="clean">Clean</SelectItem>
                     <SelectItem value="salvage">Salvage</SelectItem>
                     <SelectItem value="rebuilt">Rebuilt</SelectItem>
+                    <SelectItem value="parts_only">Parts Only</SelectItem>
+                    <SelectItem value="flood">Flood</SelectItem>
+                    <SelectItem value="lemon">Lemon Law Buyback</SelectItem>
                     <SelectItem value="other">Other</SelectItem>
                   </SelectContent>
                 </Select>

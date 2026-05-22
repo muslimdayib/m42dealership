@@ -9,7 +9,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown, FileText } from "lucide-react";
+import { ArrowLeft, Trash2, Car as CarIcon, User as UserIcon, Receipt, TrendingUp, TrendingDown, FileText, ExternalLink } from "lucide-react";
 import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { toast } from "sonner";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -29,13 +29,25 @@ export default function SaleDetail() {
 
   async function load() {
     setLoading(true);
+    // Fetch sale with cars and customers
     const { data, error } = await supabase
       .from("sales")
-      .select("*, cars(*), customers(*)")
+      .select("*, cars(*), customers(*), installment_plans(id)")
       .eq("id", id!)
       .maybeSingle();
     if (error) toast.error(error.message);
-    setSale(data);
+    
+    // Fetch related invoices separately
+    let invoices: any[] = [];
+    if (data) {
+      const { data: invData } = await supabase
+        .from("invoices")
+        .select("id, type")
+        .eq("sale_id", id!);
+      invoices = invData ?? [];
+    }
+    
+    setSale(data ? { ...data, invoices } : null);
     if (data?.car_id) {
       const { data: ex } = await supabase
         .from("car_expenses")
@@ -77,6 +89,20 @@ export default function SaleDetail() {
             <Button variant="outline" size="sm" onClick={() => setReceiptOpen(true)}>
               <FileText className="w-4 h-4" /> View Receipt
             </Button>
+            {sale?.invoices?.find((i: any) => i.type === "sale") && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/admin/invoices" state={{ targetId: sale.invoices.find((i: any) => i.type === "sale").id }}>
+                  <ExternalLink className="w-4 h-4 mr-1" /> View Invoice
+                </Link>
+              </Button>
+            )}
+            {sale?.payment_method === "installment" && sale?.installment_plans?.[0] && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/admin/installments/${sale.installment_plans[0].id}`}>
+                  <ExternalLink className="w-4 h-4 mr-1" /> View Plan
+                </Link>
+              </Button>
+            )}
             <Button variant="destructive" size="sm" onClick={() => setConfirmDel(true)}>
               <Trash2 className="w-4 h-4" /> Cancel Sale
             </Button>

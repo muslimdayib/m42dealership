@@ -109,25 +109,25 @@ export default function Repairs() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="p-5 bg-gradient-surface">
             <p className="text-xs text-muted-foreground uppercase">Total spend</p>
-            <p className="font-display text-2xl font-bold">{formatCurrency(total, currentBranch?.currency)}</p>
+            <p className="tracking-tight text-2xl font-bold">{formatCurrency(total, currentBranch?.currency)}</p>
             <p className="text-xs text-muted-foreground mt-1">{filtered.length} repairs</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase">Average cost</p>
-            <p className="font-display text-2xl font-bold">{formatCurrency(avg, currentBranch?.currency)}</p>
+            <p className="tracking-tight text-2xl font-bold">{formatCurrency(avg, currentBranch?.currency)}</p>
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase">Most repaired car</p>
             {mostRepairedCar ? (
               <Link to={`/admin/inventory/${mostRepairedCar.carId}`} className="hover:text-primary">
-                <p className="font-display text-base font-semibold leading-tight">{mostRepairedCar.name}</p>
+                <p className="tracking-tight text-base font-semibold leading-tight">{mostRepairedCar.name}</p>
                 <p className="text-xs text-muted-foreground">{mostRepairedCar.count} repairs · {formatCurrency(mostRepairedCar.cost, currentBranch?.currency)}</p>
               </Link>
             ) : <p className="text-sm text-muted-foreground">—</p>}
           </Card>
           <Card className="p-5">
             <p className="text-xs text-muted-foreground uppercase">Top category</p>
-            <p className="font-display text-base font-semibold">{mostCommonCategory ?? "—"}</p>
+            <p className="tracking-tight text-base font-semibold">{mostCommonCategory ?? "—"}</p>
           </Card>
         </div>
 

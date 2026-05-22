@@ -84,7 +84,7 @@ export default function AuctionSources() {
       <div className="space-y-6 max-w-6xl">
         <div className="flex justify-between items-center">
           <div>
-            <h2 className="font-display text-2xl font-bold">Auction Houses</h2>
+            <h2 className="tracking-tight text-2xl font-bold">Auction Houses</h2>
             <p className="text-sm text-muted-foreground">Manage where you source vehicles from.</p>
           </div>
           <Button variant="premium" onClick={openCreate}><Plus className="w-4 h-4" /> Add Auction House</Button>
